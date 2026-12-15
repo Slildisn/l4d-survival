@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>尸潮防线 · 写实 3D FPS 原型</title>
+<title>像素余烬：死寂防线</title>
 <style>
   :root{ --hp:#57e389; --bg:#0a0a12; --panel:rgba(16,18,30,.82); --line:#2b2f45; }
   *{ margin:0; padding:0; box-sizing:border-box; }
@@ -22,30 +22,71 @@
 
   .panel{ position:absolute; background:var(--panel); border:1px solid var(--line);
     border-radius:8px; padding:10px 12px; max-width:46vw; box-sizing:border-box; }
-  /* 左上：主角 + 两名队友，三行独立血条 */
+  /* 左下：四人血条面板（L4D 经典位置，摇杆上方，深色半透明） */
   #status{ left:calc(env(safe-area-inset-left,0px) + 16px);
-    top:calc(env(safe-area-inset-top,0px) + 16px); min-width:204px;
-    display:flex; flex-direction:column; gap:8px; }
-  .hp-row{ display:flex; align-items:center; gap:8px; }
-  .hp-label{ font-size:13px; color:#cfe0ff; width:46px; flex:0 0 46px; }
+    bottom:calc(env(safe-area-inset-bottom,0px) + 158px); min-width:216px;
+    background:rgba(10,12,20,.72); border:1px solid rgba(120,132,170,.35);
+    padding:8px 10px; display:flex; flex-direction:column; gap:5px; }
+  .hp-row{ display:flex; align-items:center; gap:7px; }
+  .hp-row.lead .hp-label{ color:#ffd76a; font-weight:bold; }
+  .hp-ava{ flex:0 0 22px; width:22px; height:22px; border-radius:5px;
+    display:flex; align-items:center; justify-content:center;
+    font-size:12px; font-weight:bold; color:#111; border:1px solid rgba(255,255,255,.25); }
+  .hp-label{ font-size:13px; color:#e8ecf5; width:52px; flex:0 0 52px;
+    text-shadow:0 1px 2px #000; }
+  .hp-label .you{ font-size:10px; color:#ffd76a; margin-left:3px; }
   .hpbar{ flex:1; height:11px; background:#222638; border:1px solid var(--line); border-radius:6px; overflow:hidden; }
-  .hpfill{ height:100%; width:100%; background:var(--hp); transition:width .15s; }
-  .hpfill.mate{ background:#7fd6a0; }
-  .hp-num{ font-size:14px; width:34px; text-align:right; flex:0 0 34px; }
+  .hpfill{ height:100%; width:100%; transition:width .15s; }
+  .hpfill.st-full{ background:#57e389; }
+  .hpfill.st-hurt{ background:#ffd76a; }
+  .hpfill.st-crit{ background:#ff5a5a; }
+  .hpfill.st-down{ background:#6b7180; }
+  .hp-num{ font-size:14px; width:34px; text-align:right; flex:0 0 34px; color:#fff;
+    text-shadow:0 1px 2px #000; }
   #top{ right:calc(env(safe-area-inset-right,0px) + 16px);
     top:calc(env(safe-area-inset-top,0px) + 16px); text-align:right; font-size:15px; line-height:1.7; }
-  #ammo{ right:calc(env(safe-area-inset-right,0px) + 150px);
-    bottom:calc(env(safe-area-inset-bottom,0px) + 150px); text-align:right; font-size:18px; }
+  #ammo{ margin-top:6px; padding-top:6px; border-top:1px solid var(--line); font-size:18px; }
   #ammo b{ font-size:26px; }
+  /* 战斗内静音小按钮：右上角波次板下方，不遮挡数据 */
+  .hud-mute{ position:absolute; right:calc(env(safe-area-inset-right,0px) + 16px);
+    top:calc(env(safe-area-inset-top,0px) + 182px); width:38px; height:38px; border-radius:50%;
+    border:1px solid rgba(255,215,106,.5); background:rgba(20,22,34,.6); color:#ffd76a;
+    font-family:inherit; font-size:16px; cursor:pointer; pointer-events:auto; z-index:18;
+    display:flex; align-items:center; justify-content:center; }
+  .menu-mute{ pointer-events:auto; cursor:pointer; border:1px solid var(--line); background:transparent;
+    color:#9fb0cc; font-family:inherit; font-size:13px; letter-spacing:1px; padding:8px 20px; border-radius:8px; }
+  .menu-mute:hover{ border-color:#ffd76a; color:#ffd76a; }
+  /* 桌面端键鼠提示（触屏设备隐藏） */
+  #kbdHint{ position:absolute; left:50%; bottom:calc(env(safe-area-inset-bottom,0px) + 16px);
+    transform:translateX(-50%); font-size:12px; color:#8b93ad; letter-spacing:1px;
+    text-shadow:0 1px 2px #000; display:none; white-space:nowrap; }
+  body:not(.touch) #kbdHint{ display:block; }
   /* 清场中央横幅 */
   #clearNotice{ position:absolute; left:50%; top:50%; transform:translate(-50%,-50%) scale(.9);
     opacity:0; pointer-events:none; z-index:17; font-size:32px; letter-spacing:4px; color:#ffd76a;
     text-shadow:0 2px 10px #000; white-space:nowrap; transition:opacity .3s, transform .3s; }
 
   /* ===== 开始 / 结束遮罩 ===== */
-  #overlay{ position:fixed; inset:0; z-index:20; display:flex; flex-direction:column;
-    align-items:center; justify-content:center; gap:18px; background:rgba(6,7,14,.92); text-align:center; padding:24px; }
+  #overlay{ position:fixed; inset:0; z-index:20; overflow-y:auto;
+    background:rgba(6,7,14,.92); text-align:center; -webkit-overflow-scrolling:touch; }
+  .menu-inner{ min-height:100%; box-sizing:border-box; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; gap:14px;
+    padding:calc(env(safe-area-inset-top,0px) + 18px) 24px
+            calc(env(safe-area-inset-bottom,0px) + 18px); }
   #overlay h1{ font-size:34px; letter-spacing:4px; color:#ffd76a; }
+  /* 像素风主标题：轻微发光 + 描边 */
+  .game-title{
+    font-family:"Courier New", ui-monospace, monospace;
+    font-weight:bold; color:#ffd76a; letter-spacing:5px; line-height:1.25;
+    text-shadow:0 0 6px rgba(255,215,106,.55), 0 0 16px rgba(255,180,60,.35),
+      2px 2px 0 #3a2a10, -1px -1px 0 #3a2a10;
+    filter:drop-shadow(0 0 8px rgba(255,215,106,.25));
+  }
+  .game-title .en{ display:block; font-size:15px; letter-spacing:3px; color:#9fd0ff;
+    text-shadow:0 0 8px rgba(159,208,255,.4); margin-top:6px; }
+  .intro-chars{ max-width:560px; font-size:13px; line-height:1.8; color:#c6d0e6; }
+  .intro-chars .row{ margin:4px 0; }
+  .intro-chars .nm{ color:#ffd76a; font-weight:bold; }
   #overlay p{ font-size:15px; color:#b9c0d4; max-width:520px; line-height:1.8; }
   #overlay .keys{ font-size:13px; color:#8b93ad; line-height:1.9; }
   #startBtn{ pointer-events:auto; cursor:pointer; border:1px solid #ffd76a; background:transparent;
@@ -53,6 +94,24 @@
   #startBtn:hover{ background:#ffd76a; color:#111; }
   #result{ font-size:22px; color:#ff8a8a; display:none; }
   .hidden{ display:none !important; }
+
+  /* 横屏 / 矮视口：压缩主菜单字号与间距，避免标题和按钮被裁切 */
+  @media (max-height:520px){
+    .menu-inner{ gap:10px; }
+    #overlay h1{ font-size:24px; letter-spacing:3px; }
+    .game-title .en{ font-size:12px; margin-top:4px; }
+    #overlay p{ font-size:13px; line-height:1.6; }
+    .intro-chars{ font-size:12px; line-height:1.6; }
+    .intro-chars .row{ margin:2px 0; }
+    #overlay .keys{ font-size:12px; line-height:1.6; }
+    #startBtn{ font-size:16px; padding:10px 28px; }
+    .menu-progress{ font-size:12px; }
+    .chapter-btn{ font-size:12px; padding:8px 12px; min-width:112px; }
+    .chapter-btn .ch-st{ font-size:10px; }
+    #campaignEnd .ch-card{ padding:18px 20px; gap:12px; }
+    #campaignEnd .stat-row{ font-size:13px; gap:10px 18px; }
+    #campaignEnd .btn{ font-size:14px; padding:9px 20px; }
+  }
 
   /* ===== 移动端触控 ===== */
   #touchControls{ position:fixed; inset:0; z-index:15; pointer-events:auto; display:none; }
@@ -67,14 +126,57 @@
   .touchbtn{ position:absolute; pointer-events:auto; border-radius:50%; border:2px solid rgba(255,215,106,.6);
     background:rgba(30,28,20,.45); color:#ffd76a; font-family:inherit; display:flex; align-items:center;
     justify-content:center; touch-action:none; }
-  #btnFire{ right:calc(env(safe-area-inset-right,0px) + 22px);
-    bottom:calc(env(safe-area-inset-bottom,0px) + 20px); width:90px; height:90px; font-size:16px; }
-  #btnReload{ right:calc(env(safe-area-inset-right,0px) + 124px);
-    bottom:calc(env(safe-area-inset-bottom,0px) + 76px); width:54px; height:54px; font-size:13px; }
-  #btnFlash{ right:calc(env(safe-area-inset-right,0px) + 124px);
-    bottom:calc(env(safe-area-inset-bottom,0px) + 140px); width:54px; height:54px; font-size:13px; }
+  /* 开火键：左上角圆形主按钮，避开顶部安全区与准星 */
+  #btnFire{ left:calc(env(safe-area-inset-left,0px) + 22px);
+    top:calc(env(safe-area-inset-top,0px) + 20px); width:92px; height:92px; font-size:17px;
+    border-color:rgba(255,215,106,.9); background:rgba(120,30,30,.5); }
+  /* 右侧功能键：手电/跳跃贴右，装填偏左错开，Z 字布局互不遮挡 */
+  #btnReload{ right:calc(env(safe-area-inset-right,0px) + 92px);
+    bottom:calc(env(safe-area-inset-bottom,0px) + 92px); width:56px; height:56px; font-size:13px; }
+  #btnFlash{ right:calc(env(safe-area-inset-right,0px) + 22px);
+    bottom:calc(env(safe-area-inset-bottom,0px) + 164px); width:56px; height:56px; font-size:13px; }
+  #btnJump{ right:calc(env(safe-area-inset-right,0px) + 22px);
+    bottom:calc(env(safe-area-inset-bottom,0px) + 20px); width:60px; height:60px; font-size:13px; }
+  #btnOrder{ right:calc(env(safe-area-inset-right,0px) + 92px);
+    bottom:calc(env(safe-area-inset-bottom,0px) + 150px); width:56px; height:56px; font-size:13px; }
+  /* 指令弹出菜单：跟随 / 进攻 */
+  #orderMenu{ position:absolute; right:calc(env(safe-area-inset-right,0px) + 92px);
+    bottom:calc(env(safe-area-inset-bottom,0px) + 214px); display:none; flex-direction:column; gap:6px;
+    min-width:128px; background:rgba(10,12,20,.86); border:1px solid rgba(120,132,170,.4);
+    border-radius:10px; padding:8px; z-index:16; }
+  #orderMenu.open{ display:flex; }
+  .order-opt{ pointer-events:auto; border:1px solid rgba(255,215,106,.35); background:rgba(30,28,20,.5);
+    color:#e8ecf5; border-radius:8px; padding:9px 12px; font-family:inherit; font-size:13px; text-align:left; }
+  .order-opt.on{ color:#ffd76a; border-color:rgba(255,215,106,.8); background:rgba(120,30,30,.4); }
+  .order-opt.cancel{ color:#9aa2b8; border-style:dashed; border-color:rgba(154,162,184,.4); background:rgba(20,22,32,.4); }
   #btnFire.pressed{ background:rgba(255,215,106,.85); color:#111; }
   #btnFlash.on{ background:rgba(255,215,106,.85); color:#111; }
+
+  /* 横屏矮视口：左侧开火(顶)/面板(中)/摇杆(底)严格分区；右侧信息板(上)/弹药(中)/功能键(底)避让 */
+  @media (max-height:520px){
+    /* 左侧 */
+    #btnFire{ left:calc(env(safe-area-inset-left,0px) + 16px);
+      top:calc(env(safe-area-inset-top,0px) + 14px); width:56px; height:56px; font-size:14px; }
+    #status{ min-width:176px; gap:2px; padding:6px 8px;
+      bottom:calc(env(safe-area-inset-bottom,0px) + 122px); }
+    .hp-ava{ flex:0 0 19px; width:19px; height:19px; font-size:11px; }
+    .hp-label{ width:44px; font-size:12px; }
+    .hpbar{ height:9px; }
+    .hp-num{ font-size:12px; width:28px; flex:0 0 28px; }
+    #stickZone{ bottom:calc(env(safe-area-inset-bottom,0px) + 16px); width:100px; height:100px; }
+    #stickBase{ width:84px; height:84px; }
+    #stickKnob{ width:40px; height:40px; }
+    /* 右侧 */
+    #top{ top:calc(env(safe-area-inset-top,0px) + 14px); font-size:13px; line-height:1.3; padding:5px 10px; }
+    #ammo{ margin-top:2px; padding-top:2px; font-size:15px; }
+    #ammo b{ font-size:20px; }
+    #btnJump{ right:calc(env(safe-area-inset-right,0px) + 22px); bottom:calc(env(safe-area-inset-bottom,0px) + 14px); width:50px; height:50px; }
+    #btnReload{ right:calc(env(safe-area-inset-right,0px) + 100px); bottom:calc(env(safe-area-inset-bottom,0px) + 44px); width:50px; height:50px; }
+    #btnFlash{ right:calc(env(safe-area-inset-right,0px) + 22px); bottom:calc(env(safe-area-inset-bottom,0px) + 72px); width:50px; height:50px; }
+    #btnOrder{ right:calc(env(safe-area-inset-right,0px) + 100px); bottom:calc(env(safe-area-inset-bottom,0px) + 110px); width:50px; height:50px; }
+    #orderMenu{ right:calc(env(safe-area-inset-right,0px) + 100px); bottom:calc(env(safe-area-inset-bottom,0px) + 140px); min-width:116px; }
+    #muteBtn{ top:calc(env(safe-area-inset-top,0px) + 104px); width:34px; height:34px; font-size:14px; }
+  }
 
   /* 竖屏旋转提示 */
   #rotateHint{ position:fixed; inset:0; z-index:30; display:none; flex-direction:column;
@@ -128,9 +230,12 @@
     font-family:inherit; font-size:12px; padding:5px 12px; border-radius:6px; cursor:pointer; }
   #dialogue .d-skip:hover{ background:#262b3e; }
 
-  .camp-overlay{ position:fixed; inset:0; z-index:22; display:flex; flex-direction:column;
+  .camp-overlay{ position:fixed; inset:0; z-index:22; overflow-y:auto;
+    display:flex; flex-direction:column;
     align-items:center; justify-content:center; background:rgba(5,6,12,.97);
-    text-align:center; padding:24px; }
+    text-align:center;
+    padding:calc(env(safe-area-inset-top,0px) + 18px) 24px
+            calc(env(safe-area-inset-bottom,0px) + 18px); }
   .ch-card{ background:var(--panel); border:1px solid var(--line); border-radius:14px;
     padding:26px 28px; width:min(90%,560px); display:flex; flex-direction:column;
     align-items:center; gap:16px; box-shadow:0 12px 44px rgba(0,0,0,.55); }
@@ -144,9 +249,25 @@
     color:#ffd76a; font-family:inherit; font-size:16px; letter-spacing:2px; padding:11px 30px; border-radius:8px; }
   .camp-overlay .btn:hover{ background:#ffd76a; color:#111; }
   .camp-overlay .hint{ font-size:12px; color:#6b738c; }
-  #campaignEnd .stat-row{ display:flex; gap:26px; font-size:15px; color:#cfe0ff; }
+  #campaignEnd .stat-row{ display:flex; flex-wrap:wrap; justify-content:center; gap:14px 26px;
+    font-size:15px; color:#cfe0ff; }
   #campaignEnd .stat-row b{ color:#ffd76a; }
-  #campaignEnd .end-lines{ font-size:13px; color:#9fb0cc; line-height:1.8; }
+  #campaignEnd .end-lines{ font-size:13px; color:#9fb0cc; line-height:1.8; max-width:480px; }
+  #campaignEnd .end-progress{ font-size:13px; color:#9fb0cc; }
+  #campaignEnd .end-progress b{ color:#7fd6a0; }
+  #campaignEnd .btn-row{ display:flex; flex-wrap:wrap; gap:12px; justify-content:center; }
+  /* 主菜单进度与章节选择 */
+  .menu-progress{ font-size:14px; color:#cfe0ff; }
+  .menu-progress b{ color:#ffd76a; }
+  .menu-progress.all-clear{ color:#7fd6a0; font-weight:bold; letter-spacing:1px; }
+  .chapter-list{ display:flex; flex-wrap:wrap; gap:10px; justify-content:center; max-width:560px; }
+  .chapter-btn{ cursor:pointer; border:1px solid var(--line); background:rgba(20,24,36,.6);
+    color:#cfe0ff; font-family:inherit; font-size:13px; letter-spacing:1px; padding:10px 16px;
+    border-radius:8px; display:flex; flex-direction:column; gap:3px; min-width:128px; text-align:center; }
+  .chapter-btn .ch-st{ font-size:11px; color:#8b93ad; }
+  .chapter-btn.unlocked:hover{ border-color:#ffd76a; color:#ffd76a; }
+  .chapter-btn.locked{ opacity:.38; cursor:not-allowed; }
+  .chapter-btn.cleared .ch-st{ color:#7fd6a0; }
   #introOverlay{ display:none; }
   #campaignEnd{ display:none; }
 </style>
@@ -163,28 +284,39 @@
   <div id="radioBar"></div>
   <div id="clearNotice">防线已守住</div>
   <div id="status" class="panel">
-    <div class="hp-row">
-      <span class="hp-label">主角</span>
-      <div class="hpbar"><div class="hpfill" id="hpfill"></div></div>
+    <div class="hp-row lead">
+      <span class="hp-ava" id="hpAva">秦</span>
+      <span class="hp-label">秦野<span class="you">YOU</span></span>
+      <div class="hpbar"><div class="hpfill st-full" id="hpfill"></div></div>
       <span class="hp-num" id="hptext">100</span>
     </div>
     <div class="hp-row">
-      <span class="hp-label">队友1</span>
-      <div class="hpbar"><div class="hpfill mate" id="mate1fill"></div></div>
+      <span class="hp-ava" id="mate1ava">琳</span>
+      <span class="hp-label">阿琳</span>
+      <div class="hpbar"><div class="hpfill st-full" id="mate1fill"></div></div>
       <span class="hp-num" id="mate1hp">100</span>
     </div>
     <div class="hp-row">
-      <span class="hp-label">队友2</span>
-      <div class="hpbar"><div class="hpfill mate" id="mate2fill"></div></div>
-      <span class="hp-num" id="mate2hp">100</span>
+      <span class="hp-ava" id="mate2ava">陈</span>
+      <span class="hp-label">老陈</span>
+      <div class="hpbar"><div class="hpfill st-full" id="mate2fill"></div></div>
+      <span class="hp-num" id="mate2hp">160</span>
+    </div>
+    <div class="hp-row">
+      <span class="hp-ava" id="mate3ava">凯</span>
+      <span class="hp-label">小凯</span>
+      <div class="hpbar"><div class="hpfill st-full" id="mate3fill"></div></div>
+      <span class="hp-num" id="mate3hp">90</span>
     </div>
   </div>
   <div id="top" class="panel">
     <div>波次 <b id="wave">1</b></div>
     <div>击杀 <b id="kills">0</b></div>
     <div>残余 <b id="remain">0</b></div>
+    <div id="ammo"><b id="mag">30</b> / <span id="reserve">∞</span></div>
   </div>
-  <div id="ammo" class="panel"><b id="mag">30</b> / <span id="reserve">∞</span></div>
+  <button id="muteBtn" class="hud-mute" title="音效开关"></button>
+  <div id="kbdHint">WASD 移动 · 鼠标 视角 · 左键 射击 · 空格 跳跃 · R 装填 · F 手电 · Q 集合 · E 进攻 · Esc 取消</div>
 
   <div id="touchControls">
     <div id="lookZone"></div>
@@ -193,19 +325,38 @@
     </div>
     <button id="btnReload" class="touchbtn">装填</button>
     <button id="btnFlash" class="touchbtn on">手电</button>
+    <button id="btnJump" class="touchbtn">跳跃</button>
+    <button id="btnOrder" class="touchbtn orderbtn">指令</button>
+    <div id="orderMenu">
+      <button id="orderFollow" class="order-opt on">紧急集合</button>
+      <button id="orderAssault" class="order-opt">全队进攻</button>
+      <button id="orderCancel" class="order-opt cancel">取消指令</button>
+    </div>
     <button id="btnFire" class="touchbtn">射击</button>
   </div>
 </div>
 
 <div id="overlay">
-  <h1>尸潮防线 · 求生战役</h1>
-  <p>四名幸存者穿越丧尸围困的废弃街区，一共四章。挺过尸潮、抵达安全屋，途中提防喷吐者、拖拽者、扑跃者、静默者与重装巨怪。</p>
-  <div class="keys">
-    W A S D — 移动　·　鼠标 — 视角　·　左键 — 射击　·　R — 装填　·　F — 手电　·　Shift — 奔跑<br>
-    对话与开场字幕可点击跳过；队友倒地后不再作战，撑到接应点撤离。
+  <div class="menu-inner">
+    <h1 class="game-title">像素余烬：死寂防线<span class="en">Pixel Ember: Dead Defense</span></h1>
+    <p>四名幸存者穿越丧尸围困的废弃街区，一共四章。挺过尸潮、抵达安全屋，途中提防喷吐者、拖拽者、扑跃者、静默者与重装巨怪。</p>
+    <div class="intro-chars">
+      <div class="row"><span class="nm">秦野 · 突击队长</span>：队伍主心骨，正面顶住尸潮的火力输出核心。</div>
+      <div class="row"><span class="nm">阿琳 · 战地护士</span>：医疗位，缓慢自愈，并优先给残血队友丢血包。</div>
+      <div class="row"><span class="nm">老陈 · 重装老兵</span>：肉盾位，护甲厚重血量最高，顶在最前方吸引火力。</div>
+      <div class="row"><span class="nm">小凯 · 极客黑客</span>：辅助位，中等输出，肃清一波后黑入安全门、加快冷却。</div>
+      <div class="row"><span class="nm">林晚 · 无线电撤离指挥官（NPC）</span>：不随队作战，在后方指挥中心通过无线电通报路线、尸潮与撤离接应点，全队听她的指令行动。</div>
+    </div>
+    <div class="keys">
+      W A S D — 移动　·　鼠标 — 视角　·　左键 — 射击　·　空格 — 跳跃　·　R — 装填　·　F — 手电　·　Q — 集合　·　E — 进攻　·　Esc — 取消　·　Shift — 奔跑<br>
+      对话与开场字幕可点击跳过；紧急集合让队友绕开障碍围到你四周，全队进攻会先归队集合、就位后由队友在前冲锋、你在殿后跟随；再点同条指令或双击指令键即可取消，取消后队友各自自由行动；队友倒地后不再作战，撑到接应点撤离。
+    </div>
+    <div id="result"></div>
+    <div class="menu-progress" id="menuProgress"></div>
+    <div class="chapter-list" id="chapterList"></div>
+    <button id="startBtn">点击进入战场</button>
+    <button id="muteMenu" class="menu-mute"></button>
   </div>
-  <div id="result"></div>
-  <button id="startBtn">点击进入战场</button>
 </div>
 
 <!-- 剧情对话框（安全屋 / 角色台词） -->
@@ -235,9 +386,11 @@
     <div class="ch-name" id="endTitle"></div>
     <div class="stat-row" id="endStats"></div>
     <div class="end-lines" id="endLines"></div>
-    <div style="display:flex; gap:14px; flex-wrap:wrap; justify-content:center;">
+    <div class="end-progress" id="endProgress"></div>
+    <div class="btn-row">
       <button class="btn" id="endNext">下一章 ▸</button>
       <button class="btn" id="endRetry">重玩本章</button>
+      <button class="btn" id="endMenu">返回主菜单</button>
     </div>
   </div>
 </div>
@@ -248,30 +401,7 @@
 </div>
 
 <script src="https://fastly.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
-<script type="application/json" id="campaign-data">
-{
-  "meta": { "title": "尸潮防线 · 求生致敬战役", "version": "1.0.0" },
-  "squad": [
-    { "id":"leader","name":"秦野","role":"突击队长","color":"#e05a5a","accent":"#ffd76a","catchphrase":"跟紧我，别落单。","safehouseLine":"先喘口气，下一段路我来开路。","desc":"队伍的主心骨，正面顶住尸潮。" },
-    { "id":"ally1","name":"阿砾","role":"火力支援","color":"#4a90d9","accent":"#9fd0ff","catchphrase":"火力掩护交给我！","safehouseLine":"弹匣我都压满了，随时能走。","desc":"压制火力，替队长分担侧翼压力。" },
-    { "id":"ally2","name":"老蔻","role":"观察 / 后勤","color":"#d97a4a","accent":"#ffc79a","catchphrase":"我盯着后路呢。","safehouseLine":"补给还够，受伤的先处理一下。","desc":"留意身后特感，保管队伍物资。" },
-    { "id":"radio","name":"林晚","role":"无线电联络员","color":"#7fd6a0","accent":"#c0f0d8","catchphrase":"收到，坐标已标记。","safehouseLine":"安全屋坐标发你们了，快进去。","desc":"后方联络员，通过无线电通报路线与尸潮。" }
-  ],
-  "specials": [
-    { "id":"spitter","name":"喷吐者","ability":"spit","skin":"#7a8a4a","cloth":"#3e4a2a","sx":0.95,"sy":1.0,"hpMul":0.9,"speedMul":1.0,"dmg":6,"dmgAlly":8,"triggerWave":2,"desc":"远距离喷吐酸液，在地面留下灼烧区域。" },
-    { "id":"drafter","name":"拖拽者","ability":"drag","skin":"#6a5a6a","cloth":"#3a2f3a","sx":1.1,"sy":1.0,"hpMul":1.1,"speedMul":0.8,"dmg":10,"dmgAlly":12,"triggerWave":3,"desc":"近身扑抱拖拽，缠住目标并拖慢移动。" },
-    { "id":"pouncer","name":"扑跃者","ability":"pounce","skin":"#8a7a5a","cloth":"#4a3a2a","sx":0.85,"sy":1.05,"hpMul":0.8,"speedMul":1.5,"dmg":8,"dmgAlly":9,"triggerWave":2,"desc":"助跑后远距离扑跃，直接扑到目标身上。" },
-    { "id":"quiet","name":"静默者","ability":"stealth","skin":"#5a6a6a","cloth":"#2a3030","sx":0.9,"sy":1.05,"hpMul":0.9,"speedMul":1.2,"dmg":9,"dmgAlly":10,"triggerWave":3,"desc":"半透明隐身悄悄逼近，贴身时显形突袭。" },
-    { "id":"giant","name":"重装巨怪","ability":"tank","skin":"#4a5a3a","cloth":"#26221e","sx":1.5,"sy":1.25,"hpMul":3.2,"speedMul":0.6,"dmg":18,"dmgAlly":20,"triggerWave":4,"desc":"血厚皮糙的巨型感染者，近战重击毁灭性高。" }
-  ],
-  "chapters": [
-    { "id":"ch1","name":"第一章 · 城郊突围","subtitle":"封锁线外的废弃街区","color":"#ffd76a","brief":"疫情爆发后的第七天。你们顺着废弃街区一路后撤，身后是源源不断的尸潮。前方南端有一间接应的安全屋，穿过去，活着进去。","objective":"挺过尸潮，抵达南端安全屋","wavesToClear":3,"safehouse":{ "x":0,"z":-23,"radius":3.0,"label":"安全屋","lines":[ { "who":"radio","text":"安全屋就在你们正前方，进门就算脱离接触。" }, { "who":"ally1","text":"门我来守，你们先进去！" } ] },"specials":["spitter","pouncer"],"introLines":[ { "who":"leader","text":"都检查好武器，跟紧我。" }, { "who":"ally2","text":"后路我看着，前面交给你。" } ],"endLines":[ { "who":"radio","text":"收到，全员进入安全屋，第一章安全。" } ] },
-    { "id":"ch2","name":"第二章 · 商业街废墟","subtitle":"翻倒的店铺与翻覆的车辆","color":"#9fd0ff","brief":"穿过街区是一条商业街，商铺残破、车辆横陈。巷子里藏着更难缠的感染者，小心别被拖进死角。","objective":"清出商业街，找到下一处撤离点","wavesToClear":4,"safehouse":{ "x":0,"z":-23,"radius":3.0,"label":"撤离点","lines":[ { "who":"radio","text":"撤离点标记好了，注意两侧店铺里的东西。" } ] },"specials":["spitter","pouncer","drafter","quiet"],"introLines":[ { "who":"leader","text":"商业街地形乱，互相照应。" } ],"endLines":[ { "who":"radio","text":"全员抵达撤离点，继续下一段。" } ] },
-    { "id":"ch3","name":"第三章 · 大桥封锁线","subtitle":"断桥之上的最后防线","color":"#c0f0d8","brief":"通往城外的大桥被路障封死，风很大，视野很糟。有巨型感染者在桥上游荡，保持距离，集火击破。","objective":"突破大桥封锁线","wavesToClear":4,"safehouse":{ "x":0,"z":-23,"radius":3.0,"label":"桥头避难所","lines":[ { "who":"radio","text":"桥头避难所到了，巨怪别硬拼，拉开距离打。" } ] },"specials":["drafter","quiet","pouncer","giant"],"introLines":[ { "who":"ally2","text":"桥上风大，听我口令再推进。" } ],"endLines":[ { "who":"radio","text":"通过封锁线，离城外不远了。" } ] },
-    { "id":"ch4","name":"第四章 · 终局撤离","subtitle":"最后的接应点","color":"#ff9a9a","brief":"最后一段路。尸潮会比之前任何一波都密，特感也会倾巢而出。撑到接应点，活着撤离。","objective":"死守到接应点撤离","wavesToClear":5,"safehouse":{ "x":0,"z":-23,"radius":3.0,"label":"接应点","lines":[ { "who":"radio","text":"接应点就在前方，坚持住！" } ] },"specials":["spitter","drafter","pouncer","quiet","giant"],"introLines":[ { "who":"leader","text":"最后一程，谁都别倒下。" } ],"endLines":[ { "who":"radio","text":"全员登船，撤离成功——你们撑到了最后。" } ] }
-  ]
-}
-</script>
+<script type="application/json" id="campaign-data">{"meta":{"title":"像素余烬：死寂防线 · 求生致敬战役","version":"2.0.0","note":"改文案/数值只动本文件；HTML 内联副本需与本文件保持一致。"},"squad":[{"id":"leader","name":"秦野","role":"突击队长","tag":"输出","color":"#e05a5a","accent":"#ffd76a","catchphrase":"跟紧我，别落单。","safehouseLine":"先喘口气，下一段路我来开路。","desc":"队伍的主心骨，正面顶住尸潮，是全队的火力输出核心。"},{"id":"healer","name":"阿琳","role":"战地护士","tag":"医疗","color":"#5ad6a0","accent":"#b8f5d8","catchphrase":"受伤的先退到我身后。","safehouseLine":"急救包我都备着，先处理伤口。","desc":"医疗队的护士，自身可缓慢自愈，并优先给残血队友丢血包。"},{"id":"tank","name":"老陈","role":"重装老兵","tag":"肉盾","color":"#c98a4a","accent":"#ffd0a0","catchphrase":"你们躲我后面。","safehouseLine":"防线我来顶，你们只管输出。","desc":"退伍老兵，护甲厚重、血量最高，习惯顶在队伍最前方吸引火力。"},{"id":"support","name":"小凯","role":"极客黑客","tag":"辅助","color":"#5aa6d9","accent":"#b8e0f5","catchphrase":"门和系统我来破解。","safehouseLine":"安全门我黑开了，快走。","desc":"退役黑客，输出中等；肃清一波后会黑入安全门、加快全队技能冷却。"},{"id":"radio","name":"林晚","role":"无线电撤离指挥官","tag":"指挥","color":"#7fd6a0","accent":"#c0f0d8","catchphrase":"收到，坐标已标记。","safehouseLine":"安全屋坐标发你们了，快进去。","desc":"后方指挥中心的撤离指挥官 NPC，不随队作战，通过无线电通报路线、尸潮动向与撤离接应点，全队听她的指令行动。"}],"specials":[{"id":"spitter","name":"喷吐者","ability":"spit","skin":"#7a8a4a","cloth":"#3e4a2a","sx":0.95,"sy":1,"hpMul":0.9,"speedMul":1,"dmg":6,"dmgAlly":8,"triggerWave":2,"desc":"远距离喷吐酸液，在地面留下灼烧区域，踩上去持续掉血。"},{"id":"drafter","name":"拖拽者","ability":"drag","skin":"#6a5a6a","cloth":"#3a2f3a","sx":1.1,"sy":1,"hpMul":1.1,"speedMul":0.8,"dmg":10,"dmgAlly":12,"triggerWave":3,"desc":"近身扑抱拖拽，缠住目标并拖慢移动，需要尽快挣脱。"},{"id":"pouncer","name":"扑跃者","ability":"pounce","skin":"#8a7a5a","cloth":"#4a3a2a","sx":0.85,"sy":1.05,"hpMul":0.8,"speedMul":1.5,"dmg":8,"dmgAlly":9,"triggerWave":2,"desc":"助跑后远距离扑跃，直接扑到目标身上造成重击。"},{"id":"quiet","name":"静默者","ability":"stealth","skin":"#5a6a6a","cloth":"#2a3030","sx":0.9,"sy":1.05,"hpMul":0.9,"speedMul":1.2,"dmg":9,"dmgAlly":10,"triggerWave":3,"desc":"半透明隐身悄悄逼近，贴身时才显形突袭。"},{"id":"giant","name":"重装巨怪","ability":"tank","skin":"#4a5a3a","cloth":"#26221e","sx":1.5,"sy":1.25,"hpMul":3.2,"speedMul":0.6,"dmg":18,"dmgAlly":20,"triggerWave":4,"desc":"血厚皮糙的巨型感染者，近战重击毁灭性高，优先集火。"}],"chapters":[{"id":"ch1","name":"第一章 · 城郊突围","subtitle":"封锁线外的废弃街区","color":"#ffd76a","brief":"疫情爆发后的第七天。你们顺着废弃街区一路后撤，身后是源源不断的尸潮。前方南端有一间接应的安全屋，穿过去，活着进去。","objective":"挺过尸潮，抵达南端安全屋","wavesToClear":3,"safehouse":{"x":0,"z":-23,"radius":3,"label":"安全屋","lines":[{"who":"radio","text":"安全屋就在你们正前方，进门就算脱离接触。"},{"who":"healer","text":"门我来守，你们先进去！"}]},"specials":["spitter","pouncer"],"introLines":[{"who":"leader","text":"都检查好武器，跟紧我。"},{"who":"tank","text":"后路我看着，前面交给你。"}],"endLines":[{"who":"radio","text":"收到，全员进入安全屋，第一章安全。"}]},{"id":"ch2","name":"第二章 · 商业街废墟","subtitle":"翻倒的店铺与翻覆的车辆","color":"#9fd0ff","brief":"穿过街区是一条商业街，商铺残破、车辆横陈。巷子里藏着更难缠的感染者，小心别被拖进死角。","objective":"清出商业街，找到下一处撤离点","wavesToClear":4,"safehouse":{"x":0,"z":-23,"radius":3,"label":"撤离点","lines":[{"who":"radio","text":"撤离点标记好了，注意两侧店铺里的东西。"}]},"specials":["spitter","pouncer","drafter","quiet"],"introLines":[{"who":"leader","text":"商业街地形乱，互相照应。"}],"endLines":[{"who":"radio","text":"全员抵达撤离点，继续下一段。"}]},{"id":"ch3","name":"第三章 · 大桥封锁线","subtitle":"断桥之上的最后防线","color":"#c0f0d8","brief":"通往城外的大桥被路障封死，风很大，视野很糟。有巨型感染者在桥上游荡，保持距离，集火击破。","objective":"突破大桥封锁线","wavesToClear":4,"safehouse":{"x":0,"z":-23,"radius":3,"label":"桥头避难所","lines":[{"who":"radio","text":"桥头避难所到了，巨怪别硬拼，拉开距离打。"}]},"specials":["drafter","quiet","pouncer","giant"],"introLines":[{"who":"tank","text":"桥上风大，听我口令再推进。"}],"endLines":[{"who":"radio","text":"通过封锁线，离城外不远了。"}]},{"id":"ch4","name":"第四章 · 终局撤离","subtitle":"最后的接应点","color":"#ff9a9a","brief":"最后一段路。尸潮会比之前任何一波都密，特感也会倾巢而出。撑到接应点，活着撤离。","objective":"死守到接应点撤离","wavesToClear":5,"safehouse":{"x":0,"z":-23,"radius":3,"label":"接应点","lines":[{"who":"radio","text":"接应点就在前方，坚持住！"}]},"specials":["spitter","drafter","pouncer","quiet","giant"],"introLines":[{"who":"leader","text":"最后一程，谁都别倒下。"}],"endLines":[{"who":"radio","text":"全员登船，撤离成功——你们撑到了最后。"}]}]}</script>
 <script>
 /* ============================================================
    尸潮防线 · 写实 3D 第一人称丧尸生存原型
@@ -393,21 +523,235 @@ function pointBlocked(x, z, r){
   return false;
 }
 
+// 带避障的队友移动：直线被障碍物挡住时依次偏左/右试探绕行，兜底贴边侧滑
+function steerAvoid(a, target, dt, sp, radius){
+  const pos = a.group.position;
+  const to = target.clone().sub(pos); to.y = 0;
+  const dist = to.length();
+  if(dist <= 0.4) return dist;
+  to.normalize();
+  const step = Math.min(sp*dt, dist);
+  const baseAng = Math.atan2(to.x, to.z);
+  const offsets = [0, 0.45, -0.45, 0.9, -0.9];
+  let picked = null;
+  for(const off of offsets){
+    const ang = baseAng + off;
+    const nx = pos.x + Math.sin(ang)*step;
+    const nz = pos.z + Math.cos(ang)*step;
+    if(!pointBlocked(nx, nz, radius)){ picked = {x:nx, z:nz}; break; }
+  }
+  if(!picked){
+    const ang = baseAng + 0.9;
+    picked = {x: pos.x + Math.sin(ang)*step, z: pos.z + Math.cos(ang)*step};
+  }
+  pos.x = picked.x; pos.z = picked.z;
+  resolveCover(pos, radius);
+  return dist;
+}
+
 const player = {
   pos: new THREE.Vector3(0, 0, 6),
   hp: 100, yaw: Math.PI, pitch: 0, recoil: 0,
   speed: 6, runMul: 1.6, radius: 0.5,
-  slowT: 0, burnT: 0, coverT: 0
+  slowT: 0, burnT: 0, coverT: 0,
+  vy: 0, onGround: true   // 跳跃：垂直速度 / 是否落地
 };
+const GRAVITY = 18, JUMP_V = 6.5;
 const keys = {};
 let zombies = [], allies = [];
 let wave = 1, kills = 0, betweenWaves = 0;
+let specialKills = 0, downCount = 0, rescueCount = 0;
+let chapterStart = 0;
 let spawnQueue = 0, spawnTimer = 0;
+let waveCleared = false;   // 当前波次是否已肃清（用于绿光提示与黑入加速）
 
 const ammo = { mag: 30, magSize: 30, reloading: false, reloadEnd: 0, lastShot: 0, fireRate: 0.16 };
 let fireHeld = false;   // 射击键是否按住（长按连发）
+let hackBuff = 0;      // 小凯黑入：全队射击冷却加快的剩余秒数
+let allyOrder = "follow";  // 队友指令：follow 集合 / assault 进攻 / idle 待命
+let assaultPhase = "rally"; // 进攻阶段：rally 先集合归队 / push 全队一起推进
+let assaultRallyT = 0;      // 全队就位持续时间（秒）
 const raycaster = new THREE.Raycaster();
 const UP = new THREE.Vector3(0,1,0);
+
+// ===================== 音效系统（Web Audio 合成，无外部音频文件） =====================
+const Sound = (()=>{
+  const MUTE_KEY = "l4d_mute";
+  const MAX_VOICES = 10;            // 同时发声上限，避免尸潮叠爆 / 手机卡顿
+  let ctx = null, master = null, bgmGain = null, bgmNodes = [];
+  let voices = 0, noiseBuf = null, muted = false;
+  try{ muted = localStorage.getItem(MUTE_KEY) === "1"; }catch(_){}
+
+  function ensure(){
+    if(!ctx){
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if(!AC) return false;
+      ctx = new AC();
+      master = ctx.createGain();
+      master.gain.value = muted ? 0 : 0.8;
+      master.connect(ctx.destination);
+    }
+    if(ctx.state === "suspended"){ ctx.resume().catch(()=>{}); }
+    return true;
+  }
+  function ready(){ return !!ctx && ctx.state === "running" && !muted; }
+  function setMuted(m){
+    muted = !!m;
+    try{ localStorage.setItem(MUTE_KEY, muted ? "1" : "0"); }catch(_){}
+    if(master && ctx) master.gain.setTargetAtTime(muted ? 0 : 0.8, ctx.currentTime, 0.02);
+  }
+  function isMuted(){ return muted; }
+
+  function slot(){
+    if(!ready()) return false;
+    if(voices >= MAX_VOICES) return false;
+    voices++; return true;
+  }
+  function release(){ if(voices > 0) voices--; }
+
+  function tone(o){
+    if(!slot()) return;
+    const t0 = ctx.currentTime + (o.delay || 0);
+    const dur = o.dur || 0.2;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = o.type || "square";
+    osc.frequency.setValueAtTime(Math.max(1,o.freq), t0);
+    if(o.freqEnd) osc.frequency.exponentialRampToValueAtTime(Math.max(1,o.freqEnd), t0 + dur);
+    const vol = o.vol ?? 0.2;
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol, t0 + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    let head = osc;
+    if(o.filter){
+      const f = ctx.createBiquadFilter(); f.type = o.filter.type || "lowpass";
+      f.frequency.value = o.filter.freq || 1200; f.Q.value = o.filter.q || 1;
+      osc.connect(f); head = f;
+    }
+    let out = g;
+    if(o.pan){ const p = ctx.createStereoPanner(); p.pan.value = o.pan; g.connect(p); out = p; }
+    head.connect(g); out.connect(master);
+    osc.start(t0); osc.stop(t0 + dur + 0.05);
+    osc.onended = release;
+  }
+
+  function noise(o){
+    if(!slot()) return;
+    const t0 = ctx.currentTime + (o.delay || 0);
+    const dur = o.dur || 0.2;
+    if(!noiseBuf){
+      const len = Math.floor(ctx.sampleRate * 1);
+      noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const d = noiseBuf.getChannelData(0);
+      for(let i = 0; i < len; i++) d[i] = Math.random()*2 - 1;
+    }
+    const src = ctx.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+    const f = ctx.createBiquadFilter(); f.type = o.filter || "lowpass";
+    f.frequency.value = o.freq || 1000; f.Q.value = o.q || 1;
+    const g = ctx.createGain();
+    const vol = o.vol ?? 0.2;
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol, t0 + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    let out = g;
+    if(o.pan){ const p = ctx.createStereoPanner(); p.pan.value = o.pan; g.connect(p); out = p; }
+    src.connect(f); f.connect(g); out.connect(master);
+    src.start(t0); src.stop(t0 + dur + 0.05);
+    src.onended = release;
+  }
+
+  // 距离衰减 + 简易声像：远处更轻、偏左/偏右
+  function spatial(srcPos){
+    if(!srcPos || typeof player === "undefined") return { mul:1, pan:0 };
+    const dx = srcPos.x - player.pos.x, dz = srcPos.z - player.pos.z;
+    const dist = Math.hypot(dx, dz);
+    const mul = Math.max(0.12, 1/(1 + dist*0.16));
+    const pan = Math.max(-0.7, Math.min(0.7, dx*0.06));
+    return { mul, pan, dist };
+  }
+
+  // ---- 具体音效 ----
+  function shoot(){
+    noise({ dur:0.09, vol:0.30, freq:1800, filter:"highpass", q:0.7 });
+    tone({ freq:220, freqEnd:70, dur:0.08, type:"square", vol:0.20, filter:{type:"lowpass", freq:900} });
+  }
+  function reload(){
+    tone({ freq:1400, dur:0.05, type:"square", vol:0.16 });
+    tone({ freq:900,  dur:0.05, type:"square", vol:0.16, delay:0.13 });
+  }
+  function hit(srcPos){
+    const s = spatial(srcPos);
+    noise({ dur:0.06, vol:0.18*s.mul, freq:700, pan:s.pan });
+    tone({ freq:180, freqEnd:90, dur:0.07, type:"triangle", vol:0.15*s.mul, pan:s.pan });
+  }
+  function kill(srcPos, special){
+    const s = spatial(srcPos);
+    if(special){
+      tone({ freq:300, freqEnd:60, dur:0.5, type:"sawtooth", vol:0.20*s.mul, pan:s.pan });
+      noise({ dur:0.35, vol:0.14*s.mul, freq:400, pan:s.pan });
+    } else {
+      tone({ freq:260, freqEnd:70, dur:0.22, type:"sawtooth", vol:0.13*s.mul, pan:s.pan });
+    }
+  }
+  function hurt(){
+    tone({ freq:120, freqEnd:60, dur:0.18, type:"sawtooth", vol:0.28, filter:{type:"lowpass", freq:500} });
+    noise({ dur:0.15, vol:0.16, freq:300, filter:"lowpass" });
+  }
+  function waveStart(){
+    tone({ freq:82, dur:0.28, type:"sine", vol:0.28 });
+    tone({ freq:82, dur:0.28, type:"sine", vol:0.28, delay:0.36 });
+    tone({ freq:110, dur:0.2, type:"triangle", vol:0.16, delay:0.1 });
+  }
+  function waveClear(){
+    tone({ freq:520, dur:0.12, type:"triangle", vol:0.18 });
+    tone({ freq:780, dur:0.18, type:"triangle", vol:0.18, delay:0.12 });
+  }
+  function spit(srcPos){ const s=spatial(srcPos); noise({ dur:0.3, vol:0.15*s.mul, freq:500, filter:"bandpass", q:2, pan:s.pan }); tone({ freq:180, freqEnd:90, dur:0.25, type:"sawtooth", vol:0.11*s.mul, pan:s.pan }); }
+  function drag(srcPos){ const s=spatial(srcPos); tone({ freq:90, freqEnd:50, dur:0.3, type:"sawtooth", vol:0.16*s.mul, pan:s.pan }); }
+  function pounce(srcPos){ const s=spatial(srcPos); tone({ freq:600, freqEnd:1200, dur:0.25, type:"square", vol:0.16*s.mul, pan:s.pan }); }
+  function whisper(srcPos, dist){ if(dist > 5) return; const s=spatial(srcPos); tone({ freq:440+Math.random()*80, freqEnd:330, dur:0.5, type:"sine", vol:0.07*s.mul, pan:s.pan }); }
+  function spawnHint(srcPos, ability){
+    const s = spatial(srcPos);
+    if(ability === "tank"){ giantRoar(srcPos); return; }
+    if(ability === "pounce"){ tone({ freq:500, freqEnd:900, dur:0.2, type:"square", vol:0.12*s.mul, pan:s.pan }); return; }
+    tone({ freq:160, freqEnd:110, dur:0.25, type:"sawtooth", vol:0.10*s.mul, pan:s.pan });
+  }
+  function giantStep(srcPos){ const s=spatial(srcPos); tone({ freq:55, freqEnd:40, dur:0.2, type:"sine", vol:0.26*s.mul }); }
+  function giantRoar(srcPos){ const s=spatial(srcPos); tone({ freq:140, freqEnd:60, dur:0.6, type:"sawtooth", vol:0.22*s.mul, pan:s.pan }); noise({ dur:0.5, vol:0.12*s.mul, freq:250, pan:s.pan }); }
+  function allyDown(){ tone({ freq:500, freqEnd:180, dur:0.35, type:"triangle", vol:0.20 }); tone({ freq:300, freqEnd:120, dur:0.3, type:"triangle", vol:0.15, delay:0.05 }); }
+  function rescue(){ tone({ freq:440, dur:0.12, type:"triangle", vol:0.18 }); tone({ freq:660, dur:0.18, type:"triangle", vol:0.18, delay:0.12 }); }
+  function doorOpen(){ tone({ freq:200, freqEnd:400, dur:0.3, type:"triangle", vol:0.14 }); noise({ dur:0.25, vol:0.07, freq:600 }); }
+  function victory(){ [523,659,784,1046].forEach((f,i)=>tone({ freq:f, dur:0.22, type:"triangle", vol:0.18, delay:i*0.13 })); }
+  function defeat(){ [330,262,196,131].forEach((f,i)=>tone({ freq:f, dur:0.3, type:"sawtooth", vol:0.14, delay:i*0.16 })); }
+  function uiClick(){ tone({ freq:700, dur:0.05, type:"square", vol:0.10 }); }
+
+  // 低音量循环氛围音（合成，无外部 mp3）；战斗启动，结算/失败停止
+  function startBgm(){
+    if(!ensure() || bgmNodes.length) return;
+    const g = ctx.createGain(); g.gain.value = 0; g.connect(master);
+    const o1 = ctx.createOscillator(); o1.type = "sine"; o1.frequency.value = 55;
+    const o2 = ctx.createOscillator(); o2.type = "triangle"; o2.frequency.value = 82.5;
+    const lfo = ctx.createOscillator(); lfo.frequency.value = 0.15;
+    const lfoG = ctx.createGain(); lfoG.gain.value = 0.012;
+    lfo.connect(lfoG); lfoG.connect(g.gain);
+    o1.connect(g); o2.connect(g);
+    o1.start(); o2.start(); lfo.start();
+    g.gain.setTargetAtTime(0.05, ctx.currentTime, 1.0);
+    bgmGain = g; bgmNodes = [o1, o2, lfo, g];
+  }
+  function setBgmIntense(on){ if(bgmGain && ctx) bgmGain.gain.setTargetAtTime(on ? 0.07 : 0.04, ctx.currentTime, 0.8); }
+  function stopBgm(){
+    if(!ctx) return;
+    const nodes = bgmNodes; bgmNodes = [];
+    if(bgmGain) bgmGain.gain.setTargetAtTime(0, ctx.currentTime, 0.3);
+    setTimeout(()=>nodes.forEach(n=>{ try{ n.stop(); }catch(_){} try{ n.disconnect(); }catch(_){} }), 600);
+    bgmGain = null;
+  }
+
+  return { ensure, setMuted, isMuted, shoot, reload, hit, kill, hurt, waveStart, waveClear,
+    spit, drag, pounce, whisper, spawnHint, giantStep, giantRoar, allyDown, rescue, doorOpen,
+    victory, defeat, uiClick, startBgm, setBgmIntense, stopBgm, spatial };
+})();
 
 // ===== 战役剧情系统 =====
 const SAVE_KEY = "l4d_campaign_save";
@@ -478,17 +822,30 @@ function resetChapterState(){
   zombies.forEach(z=> scene.remove(z.group));
   zombies = [];
   wave = 1; spawnQueue = 0; betweenWaves = 0; kills = 0;
+  specialKills = 0; downCount = 0; rescueCount = 0; chapterStart = 0;
+  waveCleared = false; hackBuff = 0;
   player.hp = 100; player.slowT = 0; player.burnT = 0;
   player.pos.set(0, 0, 6); player.yaw = Math.PI; player.pitch = 0; player.recoil = 0;
+  player.vy = 0; player.onGround = true;
   safeDoor.open = false; safeDoor.slide = 0;
   Campaign.clearShown = false;
   ammo.mag = ammo.magSize; ammo.reloading = false;
-  allies.forEach((a,i)=>{
+  const homeOff = {
+    healer:  new THREE.Vector3(-1.9, 0, 0.6),
+    tank:    new THREE.Vector3(0, 0, -1.6),
+    support: new THREE.Vector3(1.9, 0, 0.6)
+  };
+  allies.forEach(a=>{
     a.hp = a.hpMax; a.down = false;
     a.group.rotation.z = 0; a.group.position.y = 0;
-    const off = new THREE.Vector3(i===0 ? -1.9 : 1.9, 0, 0.4);
+    const off = (homeOff[a.role] || new THREE.Vector3(0, 0, 0.4)).clone();
     a.group.position.copy(off.applyAxisAngle(UP, player.yaw));
   });
+  allyOrder = "follow";
+  assaultPhase = "rally"; assaultRallyT = 0;
+  const fEl = $("orderFollow"), aEl = $("orderAssault"), boEl = $("btnOrder"), mEl = $("orderMenu");
+  if(fEl) fEl.classList.add("on"); if(aEl) aEl.classList.remove("on");
+  if(boEl) boEl.textContent = "指令"; if(mEl) mEl.classList.remove("open");
 }
 function startChapter(idx){
   Campaign.chapter = Math.max(0, Math.min(idx, Campaign.cfg.chapters.length-1));
@@ -515,6 +872,8 @@ function finishIntro(){
   $("introOverlay").style.display = "none";
   Campaign.phase = "combat";
   started = true;
+  chapterStart = performance.now()/1000;
+  Sound.startBgm();
   if(IS_TOUCH){ enterGame(); }
   else { renderer.domElement.requestPointerLock(); }
   startWave(1);
@@ -544,14 +903,25 @@ function showClearNotice(){
   el.style.opacity = 1;
   el.style.transform = "translate(-50%,-50%) scale(1)";
   clearTimeout(clearNoticeTimer);
+  Sound.doorOpen();
   clearNoticeTimer = setTimeout(()=>{ el.style.opacity = 0; }, 3600);
 }
 function reachSafehouse(){
   Campaign.phase = "safehouse";
   showDialogue(curChapter().safehouse.lines, ()=> showCampaignEnd(true));
 }
+function fmtTime(sec){
+  sec = Math.max(0, Math.round(sec));
+  const m = Math.floor(sec/60), s = sec%60;
+  return `${m}:${String(s).padStart(2,"0")}`;
+}
+function clearedCount(){
+  return Campaign.cfg.chapters.reduce((n,_,i)=> n + (Campaign.save.cleared[i] ? 1 : 0), 0);
+}
 function showCampaignEnd(win){
   Campaign.phase = win ? "clear" : "dead";
+  Sound.stopBgm();
+  if(win) Sound.victory(); else Sound.defeat();
   const ch = curChapter();
   const alive = allies.filter(a=>!a.down).length;
   if(win){
@@ -560,14 +930,24 @@ function showCampaignEnd(win){
       Math.min(Campaign.chapter+1, Campaign.cfg.chapters.length-1));
     writeSave();
   }
+  const elapsed = chapterStart ? performance.now()/1000 - chapterStart : 0;
   $("endTitle").textContent = win ? ch.name + " · 完成" : "你倒下了";
   $("endStats").innerHTML =
     `<span>存活队友 <b>${alive}/${allies.length}</b></span>` +
     `<span>击杀 <b>${kills}</b></span>` +
+    `<span>特感击杀 <b>${specialKills}</b></span>` +
+    `<span>倒地 <b>${downCount}</b> · 救援 <b>${rescueCount}</b></span>` +
+    `<span>用时 <b>${fmtTime(elapsed)}</b></span>` +
     `<span>抵达波次 <b>${wave}</b></span>`;
   $("endLines").innerHTML = ch.endLines.map(l=>{
     const w = squadById(l.who); return `<div>${w.name}：${l.text}</div>`;
   }).join("");
+  const total = Campaign.cfg.chapters.length;
+  const cleared = clearedCount();
+  const allClear = cleared >= total;
+  $("endProgress").innerHTML = allClear
+    ? `🏆 <b>全战役已通关</b>（${cleared}/${total}）`
+    : `战役进度：<b>${cleared}/${total}</b> 章已通关`;
   const hasNext = win && Campaign.chapter+1 < Campaign.cfg.chapters.length;
   $("endNext").style.display = hasNext ? "" : "none";
   $("campaignEnd").style.display = "flex";
@@ -888,6 +1268,7 @@ function buildZombie(type){
     // 特感技能字段（普通怪为空）
     special: type.special || null, ability: type.ability || null,
     skillCd: 0, burnT: 0, pounceCd: 0,
+    sfxCd: 0, roarCd: 0, stepCd: 0,
     // 绕障：卡住时沿切线侧滑
     stuckT: 0, stuckDir: 1, prevPos: new THREE.Vector3()
   };
@@ -897,19 +1278,24 @@ function buildZombie(type){
   return z;
 }
 
-function buildAlly(offset, color){
+function buildAlly(cfg){
   const g = new THREE.Group();
-  const shirtTex = noiseTex(color, 14);
+  const shirtTex = noiseTex(cfg.color, 14);
   const skinTex = noiseTex("#e0b98f", 12);
-  const body = box(0.6,0.85,0.34, color, shirtTex); body.position.y = 0.95; g.add(body);
-  const head = box(0.44,0.44,0.44, 0xe0b98f, skinTex); head.position.y = 1.6; g.add(head);
+  const sx = cfg.role === "tank" ? 1.15 : 1.0;
+  const body = box(0.6*sx,0.85*sx,0.34*sx, cfg.color, shirtTex); body.position.y = 0.95*sx; g.add(body);
+  const head = box(0.44,0.44,0.44, 0xe0b98f, skinTex); head.position.y = 1.6*sx; g.add(head);
   const legL = box(0.2,0.55,0.2,0x2c3550); legL.position.set(-0.17,0.28,0); g.add(legL);
   const legR = box(0.2,0.55,0.2,0x2c3550); legR.position.set( 0.17,0.28,0); g.add(legR);
   const gun = box(0.12,0.12,0.55,0x22242c); gun.position.set(0.3,1.1,0.3); g.add(gun);
 
-  const a = { group:g, hp:100, hpMax:100, rel:offset.clone(), shootCd:0, down:false,
-    roamPos: new THREE.Vector3(), roamT: 0 };
-  g.position.copy(offset.clone().applyAxisAngle(UP, player.yaw));
+  const a = {
+    id: cfg.id, name: cfg.name, role: cfg.role, side: cfg.side,
+    group:g, hp: cfg.hpMax, hpMax: cfg.hpMax, dmg: cfg.dmg,
+    shootCd:0, healCd:0, down:false,
+    roamPos: new THREE.Vector3(), roamT: 0
+  };
+  g.position.copy(cfg.offset.clone().applyAxisAngle(UP, player.yaw));
   g.userData.ally = a;
   scene.add(g);
   allies.push(a);
@@ -964,6 +1350,7 @@ function spawnZombie(){
   }
   zmb.group.position.set(x, 0, z);
   resolveCover(zmb.group.position, 0.4);
+  if(zmb.special) Sound.spawnHint(zmb.group.position, zmb.ability);
 }
 
 // ---------- 射击 ----------
@@ -978,6 +1365,7 @@ function playerShoot(){
   if(ammo.mag <= 0){ startReload(); return; }
   ammo.lastShot = now; ammo.mag--;
 
+  Sound.shoot();
   raycaster.setFromCamera({x:0,y:0}, camera);
   raycaster.far = 40;
   const meshes = [];
@@ -1020,6 +1408,7 @@ function startReload(){
   if(ammo.reloading || ammo.mag === ammo.magSize) return;
   ammo.reloading = true;
   ammo.reloadEnd = performance.now()/1000 + 1.2;
+  Sound.reload();
 }
 
 function toggleFlashlight(){
@@ -1030,9 +1419,51 @@ function toggleFlashlight(){
   const b = $("btnFlash"); if(b) b.classList.toggle("on", flashOn);
 }
 
+// 跳跃：仅在落地时触发，空中忽略重复起跳
+function doJump(){
+  if(Campaign.phase !== "combat") return;
+  if(player.onGround){ player.vy = JUMP_V; player.onGround = false; }
+}
+
+// 队友指令：follow 集合 / assault 进攻 / idle 待命
+let orderToastTimer = null;
+function showOrderToast(text){
+  const n = $("waveNotice"); if(!n) return;
+  n.textContent = text; n.style.opacity = 1;
+  clearTimeout(orderToastTimer);
+  orderToastTimer = setTimeout(()=>{ n.style.opacity = 0; }, 1800);
+}
+function setOrder(order){
+  allyOrder = order;
+  if(order === "assault"){ assaultPhase = "rally"; assaultRallyT = 0; }
+  const f = $("orderFollow"), a = $("orderAssault");
+  if(f) f.classList.toggle("on", order === "follow");
+  if(a) a.classList.toggle("on", order === "assault");
+  const bo = $("btnOrder"); if(bo) bo.textContent = order === "assault" ? "进攻" : "集合";
+  const menu = $("orderMenu"); if(menu) menu.classList.remove("open");
+  Sound.uiClick();
+  showOrderToast(order === "assault" ? "先集合，全队随后进攻！" : "紧急集合，绕开障碍到我身边！");
+}
+// 取消编队：进入待命自由行动态，两条指令均不高亮，队友各自游走
+function clearOrder(){
+  allyOrder = "idle";
+  const f = $("orderFollow"), a = $("orderAssault");
+  if(f) f.classList.remove("on"); if(a) a.classList.remove("on");
+  const bo = $("btnOrder"); if(bo) bo.textContent = "指令";
+  const menu = $("orderMenu"); if(menu) menu.classList.remove("open");
+  Sound.uiClick();
+  showOrderToast("已取消编队，队友自由行动");
+}
+// 再点一次当前生效的同条指令即取消（toggle）
+function onPickOrder(order){
+  if(allyOrder === order){ clearOrder(); return; }
+  setOrder(order);
+}
+
 function damageZombie(zmb, dmg, point){
   if(zmb.dead) return;
   zmb.hp -= dmg; zmb.flash = 0.12; zmb.hurt = 0.18;
+  Sound.hit(zmb.group.position);
   zmb.group.traverse(o=>{ if(o.isMesh) o.material.emissive && o.material.emissive.setHex(0x551111); });
   if(zmb.hp <= 0){ killZombie(zmb); }
 }
@@ -1040,6 +1471,8 @@ function damageZombie(zmb, dmg, point){
 function killZombie(zmb){
   if(zmb.dead) return;
   zmb.dead = true; kills++;
+  if(zmb.special) specialKills++;
+  Sound.kill(zmb.group.position, zmb.special);
   zmb.dying = 0;   // 进入倒地死亡动画，结束后由 updateZombies 清理
 }
 
@@ -1123,7 +1556,13 @@ function updatePlayer(dt){
       player.pos.z = a.group.position.z+nz*min;
     }
   });
-  camera.position.set(player.pos.x, 1.7, player.pos.z);
+  // 跳跃物理：重力积分 + 落地复位
+  if(!player.onGround || player.vy > 0){
+    player.vy -= GRAVITY * dt;
+    player.pos.y += player.vy * dt;
+    if(player.pos.y <= 0){ player.pos.y = 0; player.vy = 0; player.onGround = true; }
+  }
+  camera.position.set(player.pos.x, 1.7 + player.pos.y, player.pos.z);
 }
 
 // ---------- 丧尸 AI ----------
@@ -1163,19 +1602,30 @@ function updateZombies(dt){
     if(zmb.ability){
       if(zmb.skillCd > 0) zmb.skillCd -= dt;
       if(zmb.pounceCd > 0) zmb.pounceCd -= dt;
+      if(zmb.sfxCd > 0) zmb.sfxCd -= dt;
+      if(zmb.roarCd > 0) zmb.roarCd -= dt;
       if(zmb.ability === "stealth"){
         const op = dist > 2.2 ? 0.35 : 1.0;
         zmb.group.traverse(o=>{ if(o.isMesh){ o.material.transparent = true; o.material.opacity = op; } });
+        // 静默者低泣：靠近才响，节流避免每帧叠加
+        if(zmb.sfxCd <= 0 && dist < 5){ Sound.whisper(zmb.group.position, dist); zmb.sfxCd = 1.6; }
       } else if(zmb.ability === "drag" && dist < 1.3){
         if(target.type === "player") player.slowT = 0.4;
+        if(zmb.sfxCd <= 0){ Sound.drag(zmb.group.position); zmb.sfxCd = 1.0; }
       } else if(zmb.ability === "pounce" && dist > 3.5 && dist < 7 && zmb.pounceCd <= 0){
         zmb.group.position.copy(tp);
         zmb.pounceCd = 4;
+        Sound.pounce(zmb.group.position);
         if(target.type === "player") hurtPlayer(zmb.dmg); else hurtAlly(target.obj, zmb.dmgAlly);
       } else if(zmb.ability === "spit" && dist > 6 && dist < 11 && zmb.skillCd <= 0){
         zmb.skillCd = 3.5;
+        Sound.spit(zmb.group.position);
         if(target.type === "player") player.burnT = 2.0; else hurtAlly(target.obj, zmb.dmgAlly);
         spawnTracer(zmb.group.position.clone(), tp.clone());
+      } else if(zmb.ability === "tank"){
+        // 重装巨怪：周期咆哮 + 沉重脚步
+        if(zmb.roarCd <= 0){ Sound.giantRoar(zmb.group.position); zmb.roarCd = 5; }
+        if(zmb.stepCd > 0) zmb.stepCd -= dt;
       }
     }
 
@@ -1195,6 +1645,9 @@ function updateZombies(dt){
       resolveCover(zmb.group.position, 0.4);
       zmb.group.position.x = Math.max(-WORLD+1, Math.min(WORLD-1, zmb.group.position.x));
       zmb.group.position.z = Math.max(-WORLD+1, Math.min(WORLD-1, zmb.group.position.z));
+
+      // 巨怪沉重脚步（按移动节奏节流）
+      if(zmb.ability === "tank" && zmb.stepCd <= 0){ Sound.giantStep(zmb.group.position); zmb.stepCd = 0.7; }
 
       // 卡住检测：本帧几乎没移动、且离目标还远 → 进入侧滑绕障
       const moved = zmb.group.position.distanceTo(zmb.prevPos);
@@ -1227,24 +1680,32 @@ function updateZombies(dt){
   }
 }
 
-// ---------- 队友 AI（掩体支援 / 交火 / 归队 / 掩护） ----------
-// 在玩家周围选掩体站位：优先贴附近障碍物外侧，否则取玩家周围随机点
-function pickCoverPos(a, idx){
-  const base = player.yaw + (idx===0 ? -Math.PI/3 : Math.PI/3);
-  const ang = base + (Math.random()-0.5)*1.0;
-  const r = 2.6 + Math.random()*2.4;
-  const p = new THREE.Vector3(player.pos.x + Math.cos(ang)*r, 0, player.pos.z + Math.sin(ang)*r);
-  let best = null, bd = 4.5;
+// ---------- 队友 AI（掩体支援 / 分散阵型 / 交叉火力 / 归队掩护） ----------
+// 各角色阵型方位：tank 顶前，healer 左后，support 右后，围绕主角分散站位
+const ALLY_FORMATION = {
+  tank:    { angle: 0,            r: 2.2 },
+  healer:  { angle: -2.25,         r: 3.0 },
+  support: { angle:  2.25,         r: 3.0 }
+};
+function pickCoverPos(a){
+  const f = ALLY_FORMATION[a.role] || { angle: 0, r: 2.8 };
+  const ang = player.yaw + f.angle + (Math.random()-0.5)*0.7;
+  const r = f.r + Math.random()*0.9;
+  const p = new THREE.Vector3(
+    player.pos.x + Math.cos(ang)*r, 0,
+    player.pos.z + Math.sin(ang)*r);
+  // 优先贴附近障碍物外侧作为掩体
+  let best = null, bd = 5.0;
   obstacles.forEach(o=>{
     const d = Math.hypot(o.x-player.pos.x, o.z-player.pos.z);
-    if(d > 2 && d < 7){
+    if(d > 1.6 && d < 7){
       const da = Math.hypot(o.x-a.group.position.x, o.z-a.group.position.z);
       if(da < bd){ bd = da; best = o; }
     }
   });
   if(best){
     const dx = best.x-player.pos.x, dz = best.z-player.pos.z, dd = Math.hypot(dx,dz)||1;
-    p.set(best.x - dx/dd*0.9, 0, best.z - dz/dd*0.9);
+    p.set(best.x - dx/dd*1.0, 0, best.z - dz/dd*1.0);
   }
   p.x = Math.max(-WORLD+1, Math.min(WORLD-1, p.x));
   p.z = Math.max(-WORLD+1, Math.min(WORLD-1, p.z));
@@ -1253,8 +1714,12 @@ function pickCoverPos(a, idx){
 
 function updateAllies(dt){
   if(player.coverT > 0) player.coverT -= dt;
-  allies.forEach((a, idx)=>{
+  allies.forEach(a=>{
     if(a.down) return;
+
+    // 被动缓慢自愈（医疗位回复更快）
+    const regen = a.role === "healer" ? 4.0 : 1.5;
+    if(a.hp < a.hpMax) a.hp = Math.min(a.hpMax, a.hp + regen*dt);
 
     // 找最近丧尸
     let nearest = null, nd = 16;
@@ -1267,42 +1732,80 @@ function updateAllies(dt){
     const distPlayer = a.group.position.distanceTo(player.pos);
 
     if(player.coverT > 0){
-      // 玩家被攻击：靠拢到玩家身侧提供掩护
-      const side = idx===0 ? -1 : 1;
-      target.set(player.pos.x + side*1.2, 0, player.pos.z + 0.6);
+      // 玩家受击：按角色方位分流靠拢身侧掩护，避免扎堆背后
+      const f = ALLY_FORMATION[a.role] || { angle: a.role==="tank" ? 0 : 1.5 };
+      const ang = player.yaw + f.angle;
+      target.set(player.pos.x + Math.cos(ang)*1.3, 0, player.pos.z + Math.sin(ang)*1.3);
       a.group.lookAt(player.pos.x, 0, player.pos.z);
-    } else if(nearest){
-      // 交战：远距离推进，贴近到 3~5 米掩体距离后站住射击
-      const to = nearest.group.position.clone().sub(a.group.position);
-      if(to.length() > 5) target.copy(nearest.group.position);
-      else target.copy(a.group.position);
-      a.group.lookAt(nearest.group.position.x, 0, nearest.group.position.z);
-    } else if(distPlayer > 7){
-      // 掉队：回追玩家
-      target.copy(player.pos);
-      a.group.lookAt(player.pos.x, 0, player.pos.z);
-    } else {
-      // 空闲：在玩家附近找掩体站位（优先贴障碍物外侧）
-      a.roamT -= dt;
-      if(a.roamT <= 0){
-        a.roamT = 2.5 + Math.random()*2.5;
-        a.roamPos.copy(pickCoverPos(a, idx));
+    } else if(allyOrder === "assault"){
+      if(assaultPhase === "rally"){
+        // 第一步：先集合到玩家四周阵型，等三人就位再一起进攻
+        const f = ALLY_FORMATION[a.role] || { angle: 0, r: 1.8 };
+        const ang = player.yaw + f.angle;
+        target.set(player.pos.x + Math.cos(ang)*1.8, 0, player.pos.z + Math.sin(ang)*1.8);
+        a.group.lookAt(player.pos.x, 0, player.pos.z);
+        const allReady = allies.every(o=>o.down || o.group.position.distanceTo(player.pos) < 2.6);
+        if(allReady){ assaultRallyT += dt; if(assaultRallyT > 1.0) assaultPhase = "push"; }
+        else assaultRallyT = 0;
+      } else {
+        // 第二步：集合完毕，三名队友当先锋往前冲，玩家殿后跟随
+        if(nearest){
+          const to = nearest.group.position.clone().sub(a.group.position);
+          if(to.length() > 3) target.copy(nearest.group.position);
+          else target.copy(a.group.position);
+          a.group.lookAt(nearest.group.position.x, 0, nearest.group.position.z);
+        } else {
+          // 无敌人：朝玩家前方远处探路压上，按角色左右排开避免扎堆
+          const pf = ALLY_FORMATION[a.role] || { angle: 0 };
+          const sang = player.yaw + pf.angle*0.5;
+          target.set(player.pos.x - Math.sin(player.yaw)*5.0 + Math.cos(sang)*1.6, 0,
+                     player.pos.z - Math.cos(player.yaw)*5.0 + Math.sin(sang)*1.6);
+          a.group.lookAt(player.pos.x, 0, player.pos.z);
+        }
       }
-      target.copy(a.roamPos);
-      a.group.lookAt(player.pos.x, 0, player.pos.z);
+    } else if(allyOrder === "idle"){
+      // 待命自由行动：遇丧尸就近接战，否则在各自附近随机游走，不追玩家
+      if(nearest && nd < 8){
+        if(nd > 3.5) target.copy(nearest.group.position);
+        else target.copy(a.group.position);
+        a.group.lookAt(nearest.group.position.x, 0, nearest.group.position.z);
+      } else {
+        a.roamT -= dt;
+        if(a.roamT <= 0 || a.roamPos.distanceTo(a.group.position) < 0.6){
+          const ang = Math.random()*Math.PI*2, rr = 1.5 + Math.random()*3.0;
+          a.roamPos.set(a.group.position.x + Math.cos(ang)*rr, 0, a.group.position.z + Math.sin(ang)*rr);
+          a.roamPos.x = Math.max(-WORLD+1, Math.min(WORLD-1, a.roamPos.x));
+          a.roamPos.z = Math.max(-WORLD+1, Math.min(WORLD-1, a.roamPos.z));
+          a.roamT = 4 + Math.random()*3;
+        }
+        target.copy(a.roamPos);
+        a.group.lookAt(a.roamPos.x, 0, a.roamPos.z);
+      }
+    } else {
+      // 跟随指令：紧贴玩家阵型，仅近身接战，不主动前压
+      const f = ALLY_FORMATION[a.role] || { angle: 0, r: 1.6 };
+      const ang = player.yaw + f.angle;
+      target.set(player.pos.x + Math.cos(ang)*1.7, 0, player.pos.z + Math.sin(ang)*1.7);
+      if(nearest && nd < 3.2){
+        a.group.lookAt(nearest.group.position.x, 0, nearest.group.position.z);
+      } else {
+        a.group.lookAt(player.pos.x, 0, player.pos.z);
+      }
     }
 
-    // 朝目标移动（漫游慢走、回追稍快）
-    const dir = target.clone().sub(a.group.position); dir.y = 0;
-    const dist = dir.length();
+    // 朝目标移动（避障绕行；漫游慢走、回追稍快）
+    const dist = target.clone().sub(a.group.position).length();
     if(dist > 0.4){
-      dir.normalize();
-      const sp = distPlayer > 7 ? 4.2 : 2.6;
-      a.group.position.addScaledVector(dir, Math.min(sp*dt, dist));
-      resolveCover(a.group.position, 0.4);
-      // 队友与玩家保持间距，避免贴到玩家身上穿模
+      let sp;
+      if(allyOrder === "idle") sp = 2.2;
+      else if(allyOrder === "assault"){
+        if(assaultPhase === "rally") sp = distPlayer > 7 ? 4.2 : 3.4; // 集结归队
+        else sp = distPlayer > 14 ? 3.6 : 3.8;                     // 先锋前冲，掉队过远才补位
+      } else sp = 2.6;
+      steerAvoid(a, target, dt, sp, 0.4);
+      // 队友与玩家保持间距，避免贴到玩家身上穿模卡位
       const pdx = a.group.position.x-player.pos.x, pdz = a.group.position.z-player.pos.z;
-      const pd = Math.hypot(pdx,pdz), pmin = 0.9;
+      const pd = Math.hypot(pdx,pdz), pmin = 1.0;
       if(pd < pmin){
         if(pd < 0.001){ a.group.position.x = player.pos.x+pmin; }
         else { const nx=pdx/pd, nz=pdz/pd; a.group.position.x=player.pos.x+nx*pmin; a.group.position.z=player.pos.z+nz*pmin; }
@@ -1312,16 +1815,32 @@ function updateAllies(dt){
     }
     a.group.position.y = 0;
 
-    // 自动射击最近丧尸
+    // 医疗位：周期给最残血的存活队友丢血包
+    if(a.role === "healer"){
+      a.healCd -= dt;
+      if(a.healCd <= 0){
+        let hurt = null, ratio = 1;
+        allies.forEach(o=>{
+          if(o === a || o.down) return;
+          const r = o.hp/o.hpMax;
+          if(r < ratio){ ratio = r; hurt = o; }
+        });
+        if(hurt && ratio < 0.95) hurt.hp = Math.min(hurt.hpMax, hurt.hp + 12);
+        a.healCd = 2.5;
+      }
+    }
+
+    // 自动射击最近丧尸：按角色伤害；黑入 buff 期间冷却更快
     a.shootCd -= dt;
     if(nearest && a.shootCd <= 0){
-      a.shootCd = 0.55;
-      damageZombie(nearest, 15, nearest.group.position);
+      const base = a.role === "tank" ? 0.7 : a.role === "healer" ? 0.6 : 0.5;
+      a.shootCd = base * (hackBuff > 0 ? 0.8 : 1);
+      damageZombie(nearest, a.dmg, nearest.group.position);
     }
   });
 
-  // 队友间分离：距离过近时沿连线互相推开，避免重叠站位
-  const MIN_SEP = 0.95;
+  // 队友间分离：距离过近时沿连线互相推开，保持分散阵型、避免重叠
+  const MIN_SEP = 1.05;
   for(let i=0;i<allies.length;i++){
     const A = allies[i];
     if(A.down) continue;
@@ -1356,11 +1875,14 @@ function hurtPlayer(d){
   player.hp -= d;
   dmgAmt = 0.9;
   player.coverT = 2.0;   // 受伤后短暂时间，队友靠拢掩护
+  Sound.hurt();
   if(player.hp <= 0){ player.hp = 0; endGame(); }
 }
 function hurtAlly(a, d){
   a.hp -= d;
-  if(a.hp <= 0){ a.hp = 0; a.down = true;
+  if(a.hp <= 0){ a.hp = 0;
+    if(!a.down){ downCount++; Sound.allyDown(); }
+    a.down = true;
     a.group.rotation.z = Math.PI/2; a.group.position.y = 0.3;
   }
 }
@@ -1368,8 +1890,12 @@ function hurtAlly(a, d){
 // ---------- 波次 ----------
 function startWave(n){
   wave = n;
-  spawnQueue = 4 + n*2;
-  betweenWaves = 0; spawnTimer = 0;
+  // 4 人火力，怪物数量提升约 25%，避免过于简单
+  spawnQueue = Math.round((4 + n*2) * 1.25);
+  betweenWaves = 0; spawnTimer = 0; waveCleared = false;
+  safeDoor.open = false;
+  Sound.startBgm();
+  Sound.waveStart(n);
 }
 function updateWaves(dt){
   const notice = $("waveNotice");
@@ -1377,15 +1903,24 @@ function updateWaves(dt){
     spawnTimer -= dt;
     if(spawnTimer <= 0){ spawnZombie(); spawnQueue--; spawnTimer = 0.35; }
     notice.style.opacity = 0;
+    waveCleared = false;
   } else if(zombies.length === 0){
     const ch = curChapter();
     if(ch && wave >= ch.wavesToClear){
       // 已挺过本章要求波次：等待玩家抵达安全屋
       notice.style.opacity = 0;
     } else {
+      if(!waveCleared){
+        // 单波肃清：安全门绿光提示，小凯黑入加快全队冷却
+        waveCleared = true;
+        hackBuff = 3;
+        safeDoor.open = true;
+        notice.textContent = "第 " + wave + " 波已肃清";
+        notice.style.opacity = 1;
+        Sound.waveClear();
+        Sound.doorOpen();
+      }
       betweenWaves += dt;
-      notice.textContent = "下一波接近……";
-      notice.style.opacity = 1;
       if(betweenWaves > 5){ startWave(wave+1); }
     }
   }
@@ -1393,16 +1928,29 @@ function updateWaves(dt){
 
 // ---------- HUD ----------
 function updateHUD(){
-  const setHp = (fill, num, hp, max)=>{
+  // 血条按最大血量比例填充；健康绿 / 受伤黄 / 濒死红 / 倒地灰
+  const setState = (fill, num, hp, max, down)=>{
     const pct = Math.max(0, Math.min(100, hp/max*100));
     $(fill).style.width = pct + "%";
     $(num).textContent = Math.max(0, Math.round(hp));
+    const el = $(fill);
+    el.classList.remove("st-full","st-hurt","st-crit","st-down");
+    let cls;
+    if(down) cls = "st-down";
+    else if(pct >= 60) cls = "st-full";
+    else if(pct >= 30) cls = "st-hurt";
+    else cls = "st-crit";
+    el.classList.add(cls);
   };
-  setHp("hpfill", "hptext", player.hp, 100);
+  setState("hpfill", "hptext", player.hp, 100, false);
+  const leadAva = $("hpAva"); if(leadAva) leadAva.style.background = squadById("leader").color;
+  const fillIds = ["mate1fill","mate2fill","mate3fill"];
+  const numIds   = ["mate1hp","mate2hp","mate3hp"];
+  const avaIds   = ["mate1ava","mate2ava","mate3ava"];
   allies.forEach((a,i)=>{
-    const fill = i===0 ? "mate1fill" : "mate2fill";
-    const num  = i===0 ? "mate1hp"  : "mate2hp";
-    setHp(fill, num, a.hp, a.hpMax);
+    setState(fillIds[i], numIds[i], a.hp, a.hpMax, a.down);
+    const ava = $(avaIds[i]);
+    if(ava){ const cfg = squadById(a.id); if(cfg) ava.style.background = cfg.color; }
   });
   $("wave").textContent = wave;
   $("kills").textContent = kills;
@@ -1414,17 +1962,20 @@ function updateHUD(){
 function bindInput(){
   addEventListener("keydown", e=>{
     keys[e.code] = true;
+    Sound.ensure();
     if(e.code === "KeyR") startReload();
     if(e.code === "KeyF") toggleFlashlight();
+    if(e.code === "KeyQ") onPickOrder("follow");
+    if(e.code === "KeyE") onPickOrder("assault");
+    if(e.code === "Escape") clearOrder();
     if(e.code === "Space"){
       e.preventDefault();
       if(Campaign.phase === "intro"){ finishIntro(); return; }
-      fireHeld = true; playerShoot();
+      doJump();
     }
   });
   addEventListener("keyup", e=>{
     keys[e.code] = false;
-    if(e.code === "Space") fireHeld = false;
   });
   addEventListener("mousemove", e=>{
     if(!locked) return;
@@ -1449,7 +2000,25 @@ function bindInput(){
 
   bindTouch();
 
+  function syncMuteBtn(){
+    const m = Sound.isMuted();
+    const ico = m ? "🔇" : "🔊";
+    const b1 = $("muteBtn"); if(b1) b1.textContent = ico;
+    const b2 = $("muteMenu"); if(b2) b2.textContent = ico + (m ? " 音效：关" : " 音效：开");
+  }
+  function toggleMute(){
+    Sound.ensure();
+    Sound.setMuted(!Sound.isMuted());
+    syncMuteBtn();
+    if(!Sound.isMuted()) Sound.uiClick();
+  }
+  const muteBtn = $("muteBtn"), muteMenu = $("muteMenu");
+  if(muteBtn) muteBtn.addEventListener("click", toggleMute);
+  if(muteMenu) muteMenu.addEventListener("click", toggleMute);
+  syncMuteBtn();
+
   startBtn.addEventListener("click", ()=>{
+    Sound.ensure(); Sound.uiClick();
     startChapter(Campaign.save.unlocked);
   });
   document.addEventListener("pointerlockchange", ()=>{
@@ -1463,15 +2032,16 @@ function bindInput(){
     }
   });
 
-  $("endNext").addEventListener("click", ()=>{ startChapter(Campaign.chapter+1); });
-  $("endRetry").addEventListener("click", ()=>{ startChapter(Campaign.chapter); });
-  $("introSkip").addEventListener("click", ()=>{ finishIntro(); });
-  $("dlgSkip").addEventListener("click", ()=>{ _dlgClose(); });
+  $("endNext").addEventListener("click", ()=>{ Sound.ensure(); Sound.uiClick(); startChapter(Campaign.chapter+1); });
+  $("endRetry").addEventListener("click", ()=>{ Sound.ensure(); Sound.uiClick(); startChapter(Campaign.chapter); });
+  $("endMenu").addEventListener("click", ()=>{ Sound.uiClick(); backToMenu(); });
+  $("introSkip").addEventListener("click", ()=>{ Sound.ensure(); Sound.uiClick(); finishIntro(); });
+  $("dlgSkip").addEventListener("click", ()=>{ Sound.uiClick(); _dlgClose(); });
   $("dlgText").addEventListener("click", ()=>{ if(Campaign.dlg.active) _dlgNext(); });
 
   if(IS_TOUCH){
     document.querySelector(".keys").innerHTML =
-      "左侧摇杆 — 移动　·　右侧滑动 — 视角　·　右下按钮 — 射击 / 装填 / 手电<br>丧尸近身会攻击你和队友；队友倒地后不再作战。";
+      "左侧摇杆 — 移动　·　右侧滑动 — 视角　·　右下按钮 — 射击 / 跳跃 / 装填 / 手电 / 指令<br>指令可让队友紧急集合（绕开障碍到四周）或全队进攻（先集合，队友在前冲锋、你殿后跟随）；丧尸近身会攻击你和队友，队友倒地后不再作战。";
   }
 }
 
@@ -1483,6 +2053,45 @@ function enterGame(){
   if(!started){ started = true; }
 }
 
+// 主菜单进度与章节选择
+function renderMenu(){
+  const total = Campaign.cfg.chapters.length;
+  const cleared = clearedCount();
+  const allClear = cleared >= total;
+  const prog = $("menuProgress");
+  if(allClear){
+    prog.textContent = "🏆 全战役已通关";
+    prog.classList.add("all-clear");
+  } else {
+    prog.textContent = `战役进度：${cleared}/${total} 章已通关`;
+    prog.classList.remove("all-clear");
+  }
+  const list = $("chapterList");
+  list.innerHTML = "";
+  Campaign.cfg.chapters.forEach((ch, i)=>{
+    const unlocked = i <= Campaign.save.unlocked;
+    const done = !!Campaign.save.cleared[i];
+    const btn = document.createElement("button");
+    btn.className = "chapter-btn" + (unlocked ? " unlocked" : " locked") + (done ? " cleared" : "");
+    btn.innerHTML = `<span>${ch.name}</span><span class="ch-st">${done ? "✓ 已通关" : (unlocked ? "可进入" : "🔒 未解锁")}</span>`;
+    if(unlocked){ btn.addEventListener("click", ()=>{ Sound.ensure(); Sound.uiClick(); startChapter(i); }); }
+    list.appendChild(btn);
+  });
+  startBtn.textContent = allClear ? "重温战役" : (cleared === 0 ? "点击进入战场" : "继续战役");
+}
+
+function backToMenu(){
+  Campaign.phase = "menu";
+  gameOver = false; started = false; locked = false;
+  $("campaignEnd").style.display = "none";
+  $("introOverlay").style.display = "none";
+  $("dialogue").style.display = "none";
+  hud.classList.add("hidden");
+  if(document.pointerLockElement) document.exitPointerLock();
+  renderMenu();
+  overlay.classList.remove("hidden");
+}
+
 function updateOrientation(){
   const portrait = innerWidth < innerHeight;
   $("rotateHint").classList.toggle("show", portrait && IS_TOUCH);
@@ -1492,7 +2101,7 @@ function updateOrientation(){
 function bindTouch(){
   const stickZone = $("stickZone"), knob = $("stickKnob");
   const lookZone = $("lookZone");
-  const btnFire = $("btnFire"), btnReload = $("btnReload"), btnFlash = $("btnFlash");
+  const btnFire = $("btnFire"), btnReload = $("btnReload"), btnFlash = $("btnFlash"), btnJump = $("btnJump");
 
   function setStick(x, y){
     stick.x = x; stick.y = y;
@@ -1545,13 +2154,26 @@ function bindTouch(){
   lookZone.addEventListener("touchcancel", releaseLook);
 
   btnFire.addEventListener("touchstart", e=>{
-    e.preventDefault(); btnFire.classList.add("pressed"); fireHeld = true; playerShoot();
+    e.preventDefault(); Sound.ensure(); btnFire.classList.add("pressed"); fireHeld = true; playerShoot();
   }, {passive:false});
   const endFire = e=>{ e.preventDefault(); btnFire.classList.remove("pressed"); fireHeld = false; };
   btnFire.addEventListener("touchend", endFire);
   btnFire.addEventListener("touchcancel", endFire);
   btnReload.addEventListener("touchstart", e=>{ e.preventDefault(); startReload(); }, {passive:false});
   btnFlash.addEventListener("touchstart", e=>{ e.preventDefault(); toggleFlashlight(); }, {passive:false});
+  btnJump.addEventListener("touchstart", e=>{ e.preventDefault(); doJump(); }, {passive:false});
+
+  let lastOrderTap = 0;
+  $("btnOrder").addEventListener("touchstart", e=>{
+    e.preventDefault();
+    const now = Date.now();
+    if(now - lastOrderTap < 300){ lastOrderTap = 0; clearOrder(); return; } // 双击圆键：取消指令
+    lastOrderTap = now;
+    $("orderMenu").classList.toggle("open");
+  }, {passive:false});
+  $("orderFollow").addEventListener("touchstart", e=>{ e.preventDefault(); onPickOrder("follow"); }, {passive:false});
+  $("orderAssault").addEventListener("touchstart", e=>{ e.preventDefault(); onPickOrder("assault"); }, {passive:false});
+  $("orderCancel").addEventListener("touchstart", e=>{ e.preventDefault(); clearOrder(); }, {passive:false});
 }
 
 // ---------- 结束 ----------
@@ -1608,6 +2230,7 @@ function animate(){
     if(tracer) tracer.material.opacity = Math.max(0, tracerLife/0.12)*0.8;
   }
   updateSparks(dt);
+  if(hackBuff > 0) hackBuff = Math.max(0, hackBuff - dt);
   // 受伤红屏淡出
   dmgAmt = Math.max(0, dmgAmt - dt*2.2);
   $("dmgFlash").style.opacity = dmgAmt;
@@ -1621,11 +2244,17 @@ function init(){
   clock = new THREE.Clock();
   initCampaign();
   buildScene();
-  buildAlly(new THREE.Vector3(-1.9, 0, 0.4), 0x4a90d9);
-  buildAlly(new THREE.Vector3( 1.9, 0, 0.4), 0xd97a4a);
+  // 出战小队：阿琳（医疗·左后）、老陈（肉盾·前排）、小凯（辅助·右后）
+  buildAlly({ id:"healer",  name:"阿琳", role:"healer",  side:-1, color:0x5ad6a0, hpMax:100, dmg:12,
+    offset:new THREE.Vector3(-1.9, 0, 0.6) });
+  buildAlly({ id:"tank",   name:"老陈", role:"tank",   side:0,  color:0xc98a4a, hpMax:160, dmg:18,
+    offset:new THREE.Vector3(0, 0, -1.6) });
+  buildAlly({ id:"support",name:"小凯", role:"support",side:1,  color:0x5aa6d9, hpMax:90,  dmg:15,
+    offset:new THREE.Vector3(1.9, 0, 0.6) });
   camera.position.set(player.pos.x, 1.7, player.pos.z);
   camera.rotation.set(player.pitch, player.yaw, 0);
   bindInput();
+  renderMenu();
   animate();
 }
 

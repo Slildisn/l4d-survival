@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "尸潮防线 · 求生致敬战役",
-    "version": "1.0.0",
+    "title": "像素余烬：死寂防线 · 求生致敬战役",
+    "version": "2.0.0",
     "note": "改文案/数值只动本文件；HTML 内联副本需与本文件保持一致。"
   },
 
@@ -10,36 +10,51 @@
       "id": "leader",
       "name": "秦野",
       "role": "突击队长",
+      "tag": "输出",
       "color": "#e05a5a",
       "accent": "#ffd76a",
       "catchphrase": "跟紧我，别落单。",
       "safehouseLine": "先喘口气，下一段路我来开路。",
-      "desc": "队伍的主心骨，正面顶住尸潮。"
+      "desc": "队伍的主心骨，正面顶住尸潮，是全队的火力输出核心。"
     },
     {
-      "id": "ally1",
-      "name": "阿砾",
-      "role": "火力支援",
-      "color": "#4a90d9",
-      "accent": "#9fd0ff",
-      "catchphrase": "火力掩护交给我！",
-      "safehouseLine": "弹匣我都压满了，随时能走。",
-      "desc": "压制火力，替队长分担侧翼压力。"
+      "id": "healer",
+      "name": "阿琳",
+      "role": "战地护士",
+      "tag": "医疗",
+      "color": "#5ad6a0",
+      "accent": "#b8f5d8",
+      "catchphrase": "受伤的先退到我身后。",
+      "safehouseLine": "急救包我都备着，先处理伤口。",
+      "desc": "医疗队的护士，自身可缓慢自愈，并优先给残血队友丢血包。"
     },
     {
-      "id": "ally2",
-      "name": "老蔻",
-      "role": "观察 / 后勤",
-      "color": "#d97a4a",
-      "accent": "#ffc79a",
-      "catchphrase": "我盯着后路呢。",
-      "safehouseLine": "补给还够，受伤的先处理一下。",
-      "desc": "留意身后特感，保管队伍物资。"
+      "id": "tank",
+      "name": "老陈",
+      "role": "重装老兵",
+      "tag": "肉盾",
+      "color": "#c98a4a",
+      "accent": "#ffd0a0",
+      "catchphrase": "你们躲我后面。",
+      "safehouseLine": "防线我来顶，你们只管输出。",
+      "desc": "退伍老兵，护甲厚重、血量最高，习惯顶在队伍最前方吸引火力。"
+    },
+    {
+      "id": "support",
+      "name": "小凯",
+      "role": "极客黑客",
+      "tag": "辅助",
+      "color": "#5aa6d9",
+      "accent": "#b8e0f5",
+      "catchphrase": "门和系统我来破解。",
+      "safehouseLine": "安全门我黑开了，快走。",
+      "desc": "退役黑客，输出中等；肃清一波后会黑入安全门、加快全队技能冷却。"
     },
     {
       "id": "radio",
       "name": "林晚",
       "role": "无线电联络员",
+      "tag": "联络",
       "color": "#7fd6a0",
       "accent": "#c0f0d8",
       "catchphrase": "收到，坐标已标记。",
@@ -142,13 +157,13 @@
         "label": "安全屋",
         "lines": [
           { "who": "radio", "text": "安全屋就在你们正前方，进门就算脱离接触。" },
-          { "who": "ally1", "text": "门我来守，你们先进去！" }
+          { "who": "healer", "text": "门我来守，你们先进去！" }
         ]
       },
       "specials": ["spitter", "pouncer"],
       "introLines": [
         { "who": "leader", "text": "都检查好武器，跟紧我。" },
-        { "who": "ally2", "text": "后路我看着，前面交给你。" }
+        { "who": "tank", "text": "后路我看着，前面交给你。" }
       ],
       "endLines": [
         { "who": "radio", "text": "收到，全员进入安全屋，第一章安全。" }
@@ -198,7 +213,7 @@
       },
       "specials": ["drafter", "quiet", "pouncer", "giant"],
       "introLines": [
-        { "who": "ally2", "text": "桥上风大，听我口令再推进。" }
+        { "who": "tank", "text": "桥上风大，听我口令再推进。" }
       ],
       "endLines": [
         { "who": "radio", "text": "通过封锁线，离城外不远了。" }
