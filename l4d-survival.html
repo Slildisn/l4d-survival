@@ -3415,7 +3415,13 @@ function updateAllies(dt){
         const off = formationOffset(player.yaw, f.angle, f.r);
         target.set(player.pos.x + off.x, 0, player.pos.z + off.z);
         a.group.lookAt(player.pos.x, 0, player.pos.z);
-        const allReady = allies.every(o=>allyOut(o) || o.rescueId || o.group.position.distanceTo(player.pos) < 2.6);
+        // 就位判定按各自阵型半径（f.r）+ 容差，不能用写死的 2.6：
+        // healer/support 站位是 3.0m，用 2.6 会永远判不到位，导致卡在 rally 不进攻。
+        const allReady = allies.every(o=>{
+          if(allyOut(o) || o.rescueId) return true;
+          const of = ALLY_FORMATION[o.role] || { r: 2.4 };
+          return o.group.position.distanceTo(player.pos) < of.r + 0.6;
+        });
         if(allReady){ assaultRallyT += dt; if(assaultRallyT > 1.0) assaultPhase = "push"; }
         else assaultRallyT = 0;
       } else {
@@ -4315,6 +4321,8 @@ window.__L4D_TEST__ = {
   playerShoot, ammo,
   startWave, startChapter,
   get allyOrder(){ return allyOrder; },
+  get assaultPhase(){ return assaultPhase; },
+  get assaultRallyT(){ return assaultRallyT; },
   get extractOpen(){ return extractOpen; },
   get paused(){ return paused; },
   get gameOver(){ return gameOver; },
