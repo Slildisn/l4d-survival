@@ -608,6 +608,36 @@ const stick = { id:null, x:0, y:0, ox:0, oy:0 };
 const look = { id:null, lx:0, ly:0 };
 let flashOn = true, flashSpot = null, flashBeam = null, flashFill = null;
 let viewGun = null;
+// 枪械 PBR 材质（第一人称玩家枪 + 队友枪共用，避免重复定义）
+const GUN_MATS = {
+  steel:  new THREE.MeshStandardMaterial({ color:0x333941, metalness:0.86, roughness:0.38 }),
+  steelL: new THREE.MeshStandardMaterial({ color:0x565f6b, metalness:0.9,  roughness:0.26 }),
+  poly:   new THREE.MeshStandardMaterial({ color:0x1b1e24, metalness:0.1,  roughness:0.85 }),
+  grip:   new THREE.MeshStandardMaterial({ color:0x262b33, metalness:0.16, roughness:0.72 }),
+  accent: new THREE.MeshStandardMaterial({ color:0x8b949f, metalness:0.78, roughness:0.3 })
+};
+// 第三人称队友枪建模：朝 +Z，挂在队友 group 上，风格与第一人称枪一致
+function buildAllyGun(g, mats){
+  const p = (geo, mat, x,y,z, rx=0,ry=0,rz=0) => {
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(x,y,z); m.rotation.set(rx,ry,rz); g.add(m); return m;
+  };
+  // 机匣（第三人称尺寸略缩，长 0.5；x=0.4 让枪从方块身体右侧露出）
+  p(new THREE.BoxGeometry(0.10,0.075,0.30), mats.steel, 0.4,1.10,0.30);
+  p(new THREE.BoxGeometry(0.105,0.06,0.30), mats.steel, 0.4,1.155,0.30);
+  // 顶部导轨齿
+  p(new THREE.BoxGeometry(0.072,0.016,0.30), mats.steelL, 0.4,1.195,0.30);
+  for(let i=0;i<8;i++) p(new THREE.BoxGeometry(0.08,0.012,0.011), mats.steel, 0.4,1.205,0.18+i*0.035);
+  // 护木 + 枪管 + 消焰器
+  p(new THREE.BoxGeometry(0.085,0.085,0.16), mats.poly, 0.4,1.10,0.53);
+  p(new THREE.CylinderGeometry(0.02,0.02,0.20,12), mats.steelL, 0.4,1.10,0.68, Math.PI/2,0,0);
+  p(new THREE.CylinderGeometry(0.026,0.022,0.06,12), mats.steel, 0.4,1.10,0.79, Math.PI/2,0,0);
+  // 弹匣 + 握把
+  p(new THREE.BoxGeometry(0.07,0.16,0.09), mats.poly, 0.4,0.99,0.27, -0.16,0,0);
+  p(new THREE.BoxGeometry(0.065,0.14,0.08), mats.grip, 0.4,1.00,0.17, 0.26,0,0);
+  // 枪托
+  p(new THREE.BoxGeometry(0.075,0.11,0.12), mats.poly, 0.4,1.10,0.08);
+}
 // 安全门：门框 group + 可滑动门板 + 状态
 let safeDoor = { group:null, panel:null, lamp:null, open:false, slide:0 };
 // 安全撤离圈：红色锁定 / 绿色可进入；玩家进入即过关
@@ -2285,13 +2315,7 @@ function buildScene(){
 
   // 第一人称视角枪（相机子节点，跟随视角与后坐）—— 高精度建模 + PBR 材质
   viewGun = new THREE.Group();
-  const gm = {
-    steel:  new THREE.MeshStandardMaterial({ color:0x333941, metalness:0.86, roughness:0.38 }),
-    steelL: new THREE.MeshStandardMaterial({ color:0x565f6b, metalness:0.9,  roughness:0.26 }),
-    poly:   new THREE.MeshStandardMaterial({ color:0x1b1e24, metalness:0.1,  roughness:0.85 }),
-    grip:   new THREE.MeshStandardMaterial({ color:0x262b33, metalness:0.16, roughness:0.72 }),
-    accent: new THREE.MeshStandardMaterial({ color:0x8b949f, metalness:0.78, roughness:0.3 })
-  };
+  const gm = GUN_MATS;
   const gPart = (geo, mat, x,y,z, rx=0,ry=0,rz=0) => {
     const m = new THREE.Mesh(geo, mat);
     m.position.set(x,y,z); m.rotation.set(rx,ry,rz);
@@ -2440,10 +2464,10 @@ function buildAlly(cfg){
   const head = box(0.44,0.44,0.44, 0xe0b98f, skinTex); head.position.y = 1.6*sx; g.add(head);
   const legL = box(0.2,0.55,0.2,0x2c3550); legL.position.set(-0.17,0.28,0); g.add(legL);
   const legR = box(0.2,0.55,0.2,0x2c3550); legR.position.set( 0.17,0.28,0); g.add(legR);
-  const gun = box(0.12,0.12,0.55,0x22242c); gun.position.set(0.3,1.1,0.3); g.add(gun);
+  buildAllyGun(g, GUN_MATS);
   const muzzle = new THREE.Mesh(new THREE.BoxGeometry(0.14,0.14,0.14),
     new THREE.MeshBasicMaterial({ color:0xffe088, transparent:true, opacity:0.9 }));
-  muzzle.position.set(0.3,1.12,0.64); muzzle.visible = false; g.add(muzzle);
+  muzzle.position.set(0.4,1.10,0.83); muzzle.visible = false; g.add(muzzle);
 
   const a = {
     id: cfg.id, name: cfg.name, role: cfg.role, side: cfg.side,
