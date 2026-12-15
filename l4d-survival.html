@@ -4,6 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>像素余烬：死寂防线</title>
+<meta name="description" content="像素余烬：死寂防线 —— 四名幸存者穿越丧尸围困的废弃街区，四章求生战役、五类特殊感染者、可指挥的 AI 队友，纯浏览器 3D 生存射击。">
+<meta name="theme-color" content="#0a0a12">
+<meta property="og:title" content="像素余烬：死寂防线">
+<meta property="og:description" content="四名幸存者，四章战役，五类特殊感染者。挺过尸潮，抵达安全屋。">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230a0a12'/%3E%3Crect x='6' y='18' width='4' height='8' fill='%23ffd76a'/%3E%3Crect x='12' y='12' width='4' height='14' fill='%23ff9a55'/%3E%3Crect x='18' y='8' width='4' height='18' fill='%23ff5a4a'/%3E%3Crect x='24' y='14' width='4' height='12' fill='%2357e389'/%3E%3C/svg%3E">
 <style>
   :root{ --hp:#57e389; --bg:#0a0a12; --panel:rgba(16,18,30,.82); --line:#2b2f45; }
   *{ margin:0; padding:0; box-sizing:border-box; }
@@ -359,10 +365,53 @@
   .chapter-btn.cleared .ch-st{ color:#7fd6a0; }
   #introOverlay{ display:none; }
   #campaignEnd{ display:none; }
+
+  /* ===== 主菜单折叠区（操作说明 / 角色简介 / 设置） ===== */
+  .menu-more{ width:min(560px, 92vw); font-size:13px; color:#a8b2c9; text-align:left; }
+  .menu-more summary{ cursor:pointer; list-style:none; text-align:center; color:#9fe6ff;
+    font-size:13px; letter-spacing:1px; padding:6px 0; user-select:none; }
+  .menu-more summary::-webkit-details-marker{ display:none; }
+  .menu-more summary::before{ content:"▸ "; }
+  .menu-more[open] summary::before{ content:"▾ "; }
+  .menu-more .intro-chars{ max-width:100%; margin:6px 0 10px; }
+  .menu-more .keys{ margin-top:6px; }
+  .menu-settings{ display:flex; flex-direction:column; gap:8px; margin:10px 0 4px;
+    padding:10px 12px; border:1px solid var(--line); border-radius:8px; background:rgba(14,16,26,.6); }
+  .menu-settings .set-row{ display:flex; align-items:center; gap:10px; font-size:12px; color:#c6d0e6; }
+  .menu-settings .set-row span{ flex:0 0 88px; }
+  .menu-settings input[type="range"]{ flex:1; accent-color:#ffd76a; }
+  .menu-settings .set-val{ flex:0 0 40px; text-align:right; color:#ffd76a; }
+
+  /* 对话提示行 */
+  #dialogue .d-hint{ font-size:11px; color:#8b93ad; letter-spacing:.5px; }
+
+  /* ===== 启动失败兜底提示 ===== */
+  #fatalOverlay{ position:fixed; inset:0; z-index:90; display:none; align-items:center; justify-content:center;
+    background:rgba(5,6,12,.96); padding:24px; text-align:center; }
+  #fatalOverlay.show{ display:flex; }
+  #fatalOverlay .fatal-card{ max-width:520px; background:var(--panel); border:1px solid #5a3a3a;
+    border-radius:12px; padding:26px 28px; display:flex; flex-direction:column; gap:12px; }
+  #fatalOverlay .fatal-title{ font-size:19px; letter-spacing:2px; color:#ff9a8a; }
+  #fatalOverlay .fatal-detail{ font-size:14px; line-height:1.8; color:#c6d0e6; }
+  #fatalOverlay .fatal-tip{ font-size:12px; color:#8b93ad; line-height:1.7; }
+
+  /* 减少动态效果：照顾光敏 / 晕动敏感用户 */
+  @media (prefers-reduced-motion: reduce){
+    *{ animation-duration:.001ms !important; animation-iteration-count:1 !important;
+       transition-duration:.001ms !important; scroll-behavior:auto !important; }
+  }
 </style>
 </head>
 <body>
 <div id="game"></div>
+
+<div id="fatalOverlay" role="alert">
+  <div class="fatal-card">
+    <div class="fatal-title" id="fatalTitle">无法启动游戏</div>
+    <div class="fatal-detail" id="fatalDetail"></div>
+    <div class="fatal-tip">如果问题持续存在，请换用支持 WebGL 的现代浏览器（Chrome / Edge / Firefox / Safari）打开，并在浏览器设置中确认已开启「硬件加速」。</div>
+  </div>
+</div>
 
 <div id="hud" class="hidden">
   <div id="crosshair"></div>
@@ -415,8 +464,8 @@
     <div>残余 <b id="remain">0</b></div>
     <div id="ammo"><b id="mag">30</b> / <span id="reserve">∞</span></div>
   </div>
-  <button id="muteBtn" class="hud-mute" title="音效开关"></button>
-  <button id="pauseBtn" class="hud-pause" title="暂停">⏸</button>
+  <button id="muteBtn" class="hud-mute" title="音效开关" aria-label="音效开关"></button>
+  <button id="pauseBtn" class="hud-pause" title="暂停" aria-label="暂停或打开菜单">⏸</button>
   <div id="kbdHint">WASD 移动 · 鼠标 视角 · 左键 射击 · 空格 跳跃 · R 装填 · F 手电 · Q 集合 · E 进攻 · X 取消指令 · P 暂停</div>
 
   <div id="touchControls">
@@ -441,21 +490,29 @@
   <div class="menu-inner">
     <h1 class="game-title">像素余烬：死寂防线<span class="en">Pixel Ember: Dead Defense</span></h1>
     <p>四名幸存者穿越丧尸围困的废弃街区，一共四章。挺过尸潮、抵达安全屋，途中提防喷吐者、拖拽者、扑跃者、静默者与重装巨怪。</p>
-    <div class="intro-chars">
-      <div class="row"><span class="nm">秦野 · 突击队长</span>：队伍主心骨，正面顶住尸潮的火力输出核心。</div>
-      <div class="row"><span class="nm">阿琳 · 战地护士</span>：医疗位，缓慢自愈，优先治疗附近（5 米内）血量比例最低的队友（包括你）；会冲去救援倒地队友，消耗医疗包复活阵亡队友（有冷却与每波上限）；她倒地或阵亡后，其他队友和你也能靠近救起/复活（恢复 40%~45% 血量）。</div>
-      <div class="row"><span class="nm">老陈 · 重装老兵</span>：肉盾位，护甲厚重血量最高，顶在最前方吸引火力。</div>
-      <div class="row"><span class="nm">小凯 · 极客黑客</span>：辅助位，中等输出，肃清一波后黑入安全门、加快冷却。</div>
-      <div class="row"><span class="nm">林晚 · 无线电撤离指挥官（NPC）</span>：不随队作战，在后方指挥中心通过无线电通报路线、尸潮与撤离接应点，全队听她的指令行动。</div>
-    </div>
-    <div class="keys">
-      W A S D — 移动　·　鼠标 — 视角　·　左键 — 射击　·　空格 — 跳跃　·　R — 装填　·　F — 手电　·　Q — 集合　·　E — 进攻　·　X — 取消指令　·　P — 暂停　·　Shift — 奔跑<br>
-      对话与开场字幕可点击跳过；紧急集合让队友绕开障碍围到你四周，全队进攻会先归队集合、就位后由队友在前冲锋、你在殿后跟随；再点同条指令或双击指令键即可取消，取消后队友各自自由行动；队友倒地后不再作战，阿琳会优先救援/复活；靠近倒地队友可协助救起；阿琳倒地或阵亡时，也靠队友或你靠近救起/复活。
-    </div>
+    <details class="menu-more">
+      <summary>操作说明 · 队伍成员 · 灵敏度设置</summary>
+      <div class="intro-chars">
+        <div class="row"><span class="nm">秦野 · 突击队长</span>：队伍主心骨，正面顶住尸潮的火力输出核心。</div>
+        <div class="row"><span class="nm">阿琳 · 战地护士</span>：医疗位，缓慢自愈，优先治疗附近（5 米内）血量比例最低的队友（包括你）；会冲去救援倒地队友，消耗医疗包复活阵亡队友（有冷却与每波上限）；她倒地或阵亡后，其他队友和你也能靠近救起/复活（恢复 40%~45% 血量）。</div>
+        <div class="row"><span class="nm">老陈 · 重装老兵</span>：肉盾位，护甲厚重血量最高，顶在最前方吸引火力。</div>
+        <div class="row"><span class="nm">小凯 · 极客黑客</span>：辅助位，中等输出，肃清一波后黑入安全门、加快冷却。</div>
+        <div class="row"><span class="nm">林晚 · 无线电撤离指挥官（NPC）</span>：不随队作战，在后方指挥中心通过无线电通报路线、尸潮与撤离接应点，全队听她的指令行动。</div>
+      </div>
+      <div class="keys">
+        W A S D — 移动　·　鼠标 — 视角　·　左键 — 射击　·　空格 — 跳跃　·　R — 装填　·　F — 手电　·　Q — 集合　·　E — 进攻　·　X — 取消指令　·　P — 暂停　·　Shift — 奔跑<br>
+        对话与开场字幕可点击跳过；紧急集合让队友绕开障碍围到你四周，全队进攻会先归队集合、就位后由队友在前冲锋、你在殿后跟随；再点同条指令或双击指令键即可取消，取消后队友各自自由行动；队友倒地后不再作战，阿琳会优先救援/复活；靠近倒地队友可协助救起；阿琳倒地或阵亡时，也靠队友或你靠近救起/复活。
+      </div>
+      <div class="menu-settings" id="menuSettings">
+        <label class="set-row"><span>鼠标灵敏度</span><input type="range" id="setSensMouse" min="0.4" max="2.2" step="0.1" value="1.0"><b class="set-val" id="setSensMouseVal">1.0×</b></label>
+        <label class="set-row"><span>触屏灵敏度</span><input type="range" id="setSensTouch" min="0.4" max="2.2" step="0.1" value="1.0"><b class="set-val" id="setSensTouchVal">1.0×</b></label>
+        <label class="set-row"><span>视野 FOV</span><input type="range" id="setFov" min="60" max="95" step="1" value="74"><b class="set-val" id="setFovVal">74°</b></label>
+      </div>
+    </details>
       <div class="menu-progress" id="menuProgress"></div>
     <div class="chapter-list" id="chapterList"></div>
     <button id="startBtn">选择角色并进入战场</button>
-    <button id="muteMenu" class="menu-mute"></button>
+    <button id="muteMenu" class="menu-mute" aria-label="音效开关"></button>
   </div>
 </div>
 
@@ -479,7 +536,8 @@
     <div class="d-who" id="dlgWho"></div>
   </div>
   <div class="d-text" id="dlgText"></div>
-  <button class="d-skip" id="dlgSkip">跳过 ▸</button>
+  <div class="d-hint" id="dlgHint">点击画面 / 按空格继续 · 对话中可正常移动</div>
+  <button class="d-skip" id="dlgSkip">跳过对话 ▸</button>
 </div>
 
 <!-- 章节开场打字机遮罩 -->
@@ -488,8 +546,8 @@
     <div class="ch-name" id="introName"></div>
     <div class="ch-sub" id="introSub"></div>
     <div class="ch-brief" id="introBrief"></div>
-    <button class="btn" id="introSkip">开始 ▸</button>
-    <div class="hint">点击按钮或按空格跳过字幕</div>
+    <button class="btn" id="introSkip">开始行动 ▸</button>
+    <div class="hint">点击开始战斗（桌面端可按空格）</div>
   </div>
 </div>
 
@@ -523,6 +581,17 @@
 (function(){
 "use strict";
 
+// Three.js 加载失败兜底：留一个最小桩对象，避免顶层初始化直接抛错，
+// 这样 init() 还能把明确的错误提示展示给玩家。
+if(typeof THREE === "undefined"){
+  window.__THREE_FAILED__ = true;
+  window.THREE = {
+    Vector3: function(x, y, z){ this.x = x || 0; this.y = y || 0; this.z = z || 0; },
+    Raycaster: function(){ this.setFromCamera = function(){}; this.intersectObjects = function(){ return []; }; },
+    BoxGeometry: function(){}
+  };
+}
+
 // ---------- 基础状态 ----------
 const WORLD = 36;                 // 地图半边长（扩大后各章路线更长）
 let scene, camera, renderer, clock;
@@ -547,6 +616,31 @@ let extractOpen = false;
 let extractRadioShown = false, extractWaitSince = 0, objectiveRadioShown = false;
 let dmgAmt = 0;
 const STICK_R = 48;
+
+// ---------- 玩家设置（灵敏度 / FOV），存 localStorage ----------
+const SETTINGS_KEY = "l4d_settings";
+const settings = { sensMouse: 1, sensTouch: 1, fov: 74 };
+function loadSettings(){
+  try{
+    const raw = JSON.parse(localStorage.getItem(SETTINGS_KEY));
+    if(raw && typeof raw === "object"){
+      if(typeof raw.sensMouse === "number" && isFinite(raw.sensMouse))
+        settings.sensMouse = Math.max(0.4, Math.min(2.2, raw.sensMouse));
+      if(typeof raw.sensTouch === "number" && isFinite(raw.sensTouch))
+        settings.sensTouch = Math.max(0.4, Math.min(2.2, raw.sensTouch));
+      if(typeof raw.fov === "number" && isFinite(raw.fov))
+        settings.fov = Math.max(60, Math.min(95, raw.fov));
+    }
+  }catch(_){}
+}
+function saveSettings(){
+  try{ localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); }catch(_){}
+}
+function applyFov(){
+  if(!camera) return;
+  camera.fov = settings.fov;
+  camera.updateProjectionMatrix();
+}
 
 // 障碍物碰撞：circle（立柱/油桶/木箱）+ rect（残垣/车辆/路障，AABB 最近点推挤）
 // 布局：一条纵深主街（x∈[-4.5,4.5]），两侧 L4D 式损毁建筑残垣，路边车辆与混凝土路障交错
@@ -1742,11 +1836,13 @@ function showDialogue(lines, onDone){
   Campaign.dlg.idx = 0;
   Campaign.dlg.onDone = onDone || null;
   Campaign.dlg.active = true;
+  clearTimeout(Campaign.dlg.timer);
   $("dialogue").style.display = "flex";
   _dlgShow();
 }
 function _dlgShow(){
   const d = Campaign.dlg;
+  clearTimeout(d.timer);
   if(d.idx >= d.queue.length){ _dlgClose(); return; }
   const line = d.queue[d.idx];
   const who = squadById(line.who);
@@ -1754,9 +1850,12 @@ function _dlgShow(){
   $("dlgAvatar").style.background = who.color;
   $("dlgWho").textContent = who.name + " · " + who.role;
   $("dlgText").textContent = line.text;
+  // 自动逐条推进（2.8s），不点也不会卡住战斗
+  d.timer = setTimeout(()=>{ if(Campaign.dlg.active) _dlgNext(); }, 2800);
 }
-function _dlgNext(){ Campaign.dlg.idx++; _dlgShow(); }
+function _dlgNext(){ clearTimeout(Campaign.dlg.timer); Campaign.dlg.idx++; _dlgShow(); }
 function _dlgClose(){
+  clearTimeout(Campaign.dlg.timer);
   Campaign.dlg.active = false;
   $("dialogue").style.display = "none";
   const cb = Campaign.dlg.onDone; Campaign.dlg.onDone = null;
@@ -1767,10 +1866,20 @@ function _dlgClose(){
 function radioShow(text, ms=4200){
   const bar = $("radioBar");
   if(!curChapter()) return;
-  bar.innerHTML = "📻 <b>" + curChapter().objective + "</b>　·　" + text;
+  const obj = curChapter().objective;
+  // 防止调用方把 objective 当 text 再传一次，导致顶部条目标语重复
+  if(!text || text === obj) text = "目标确认，照此执行";
+  bar.innerHTML = "📻 <b>" + obj + "</b>　·　" + text;
   bar.style.opacity = 1;
   clearTimeout(radioTimer);
   radioTimer = setTimeout(()=>{ bar.style.opacity = 0; }, ms);
+}
+// 进入战斗后播报一次当前章节目标（对白期间不抢屏，对白结束再播）
+function announceObjective(){
+  if(Campaign.phase !== "combat" || objectiveRadioShown || !curChapter()) return;
+  if(Campaign.dlg.active) return;
+  objectiveRadioShown = true;
+  radioShow("目标确认，照此执行");
 }
 
 // ---- 章节开场打字机 ----
@@ -1782,6 +1891,10 @@ function resetChapterState(){
   waveCleared = false; hackBuff = 0;
   gameOver = false; paused = false; fireHeld = false;
   extractRadioShown = false; extractWaitSince = 0; objectiveRadioShown = false;
+  // 清掉可能残留的对话计时器/状态，避免跨章节串台
+  clearTimeout(Campaign.dlg.timer);
+  Campaign.dlg.active = false; Campaign.dlg.onDone = null; Campaign.dlg.queue = [];
+  const dlgReset = $("dialogue"); if(dlgReset) dlgReset.style.display = "none";
   player.hp = player.maxHp || 100; player.slowT = 0; player.burnT = 0;
   player.down = false; player.dead = false; player.state = "normal"; player.downT = 0;
   player.healCd = 0;
@@ -1846,21 +1959,21 @@ function startChapter(idx){
   }, 18);
 }
 function finishIntro(){
+  if(Campaign.phase !== "intro") return;   // 防止按钮点击与空格重复触发
   clearInterval(Campaign.introTimer);
   $("introOverlay").style.display = "none";
   Campaign.phase = "combat";
   started = true;
   Sound.startBgm();
-  const beginBattle = ()=>{
-    if(Campaign.phase !== "combat") return;
-    if(IS_TOUCH){ enterGame(); }
-    else { renderer.domElement.requestPointerLock(); }
-    startWave(1);
-    chapterStart = performance.now()/1000;
-  };
+  // 立即进入战斗（指针锁定仍在点击手势的调用栈内），
+  // 开场对白改为不阻塞的战斗字幕：可移动、点击/空格推进、2.8 秒自动翻页。
+  startWave(1);
+  chapterStart = performance.now()/1000;
   const lines = curChapter().introLines || [];
-  if(lines.length) showDialogue(lines, beginBattle);
-  else beginBattle();
+  if(lines.length) showDialogue(lines, announceObjective);
+  else announceObjective();
+  if(IS_TOUCH){ enterGame(); }
+  else { renderer.domElement.requestPointerLock(); }
 }
 
 // ---- 安全撤离圈状态 ----
@@ -2124,7 +2237,7 @@ function buildScene(){
   scene.background = new THREE.Color(0x14161c);
   scene.fog = new THREE.Fog(0x14161c, 14, 86);
 
-  camera = new THREE.PerspectiveCamera(74, innerWidth/innerHeight, 0.1, 100);
+  camera = new THREE.PerspectiveCamera(settings.fov, innerWidth/innerHeight, 0.1, 100);
   camera.rotation.order = "YXZ";
 
   renderer = new THREE.WebGLRenderer({ antialias:true });
@@ -2262,7 +2375,7 @@ function buildZombie(type){
   const hpMax = Math.round((30 + wave*4) * type.hpMul);
   const z = {
     group: g, hp: hpMax, hpMax,
-    speed: (1.5 + Math.random()*0.7 + wave*0.06) * type.speedMul,
+    speed: (1.7 + Math.random()*0.7 + wave*0.06) * type.speedMul,
     dmg: type.dmg, dmgAlly: type.dmgAlly,
     atkCd: 0, flash: 0, dead: false,
     hurt: 0, dying: -1, sway: Math.random()*Math.PI*2,
@@ -2319,6 +2432,13 @@ const ROLE_STATS = {
   tank:    { hpMax:160, dmg:18, speedMul:0.92, desc:"重装肉盾 · 160 HP · 减伤/移速稍慢" },
   support: { hpMax:90,  dmg:15, speedMul:1.0, desc:"黑客辅助 · 90 HP · 清波黑入安全门" }
 };
+// 玩家第一人称射击伤害 = 角色 dmg × 系数（秦野 25 / 阿琳 17 / 老陈 25 / 小凯 21）
+// 旧版写死 25，导致选谁输出都一样；现在按角色属性结算，AI 队友仍用原始 dmg。
+const PLAYER_DMG_MUL = 1.4;
+function playerShotDamage(){
+  const rs = ROLE_STATS[player.role] || ROLE_STATS.leader;
+  return Math.round(rs.dmg * PLAYER_DMG_MUL);
+}
 const ALLY_HOME = {
   leader:  new THREE.Vector3(0, 0, 0.8),
   healer:  new THREE.Vector3(-1.9, 0, 0.6),
@@ -2368,44 +2488,81 @@ function pickSpecial(){
   if(Math.random() > 0.18) return null;   // 特感混入概率
   return pool[Math.floor(Math.random()*pool.length)];
 }
-function spawnZombie(){
-  // 只在当前地图定义的门口 / 破窗 / 通道口刷怪，避开障碍物
-  let x = 0, z = 0, tries = 0;
+// ---------- 刷怪点选择 ----------
+// 旧逻辑专挑离玩家最远的刷怪点，怪要绕半张地图才能走过来，开局常出现 1 分钟空窗。
+// 现在按「9~24m、优先侧后方、避开正前方视锥」选点，刷怪口不够时用可达区域补点。
+const SPAWN_MIN_DIST = 9;
+const SPAWN_NEAR_MAX = 24;
+const SPAWN_FAR_MAX = 34;
+
+function pickSpawnPos(){
+  const clampW = v => Math.max(-WORLD+1.5, Math.min(WORLD-1.5, v));
+  const fwdX = -Math.sin(player.yaw), fwdZ = -Math.cos(player.yaw);
+  const cands = [];
   const spawns = currentMap && currentMap.spawns;
   if(spawns && spawns.length){
-    do {
-      // 优先选离玩家较远的刷怪点，避免贴脸
-      let sp = spawns[Math.floor(Math.random()*spawns.length)];
-      for(let k = 0; k < 3; k++){
-        const cand = spawns[Math.floor(Math.random()*spawns.length)];
-        if(Math.hypot(cand.x-player.pos.x, cand.z-player.pos.z) > Math.hypot(sp.x-player.pos.x, sp.z-player.pos.z)) sp = cand;
+    // 固定刷怪口（门口 / 破窗 / 通道口）+ 随机抖动，避免一窝挤在同一点
+    for(const sp of spawns){
+      for(let k = 0; k < 4; k++){
+        cands.push({
+          x: clampW(sp.x + (Math.random()-0.5)*3.0),
+          z: clampW(sp.z + (Math.random()-0.5)*3.0)
+        });
       }
-      x = sp.x + (Math.random()-0.5)*0.9;
-      z = sp.z + (Math.random()-0.5)*0.9;
-      x = Math.max(-WORLD+1.5, Math.min(WORLD-1.5, x));
-      z = Math.max(-WORLD+1.5, Math.min(WORLD-1.5, z));
-      tries++;
-    } while(tries < 8 && pointBlocked(x, z, 0.5));
-  } else {
-    // 旧地图：四角 / 四边
-    do {
-      if(Math.random() < 0.4){
-        const sx = Math.random()<0.5 ? -1 : 1, sz = Math.random()<0.5 ? -1 : 1;
-        x = sx*(21 + Math.random()*3.5);
-        z = sz*(21 + Math.random()*3.5);
-      } else {
-        const side = Math.floor(Math.random()*4);
-        const off = (Math.random()*2-1)*(WORLD-3);
-        if(side===0){ x=off; z=-(WORLD-1.5); }
-        else if(side===1){ x=off; z=WORLD-1.5; }
-        else if(side===2){ x=-(WORLD-1.5); z=off; }
-        else { x=WORLD-1.5; z=off; }
-      }
-      x = Math.max(-WORLD+1.5, Math.min(WORLD-1.5, x));
-      z = Math.max(-WORLD+1.5, Math.min(WORLD-1.5, z));
-      tries++;
-    } while(tries < 6 && pointBlocked(x, z, 0.5));
+    }
   }
+  // 用可达区域随机点补充，保证距离环带内总有候选（旧地图没有 spawns 时也适用）
+  for(let i = 0; i < 28; i++){
+    const p = randomPointInMap(currentMap);
+    if(p) cands.push(p);
+  }
+  const valid = [];
+  for(const c of cands){
+    if(pointBlocked(c.x, c.z, 0.6)) continue;
+    const dx = c.x - player.pos.x, dz = c.z - player.pos.z;
+    const d = Math.hypot(dx, dz);
+    if(d < 1) continue;
+    const dot = (dx*fwdX + dz*fwdZ) / d;   // 越接近 1 越在正前方
+    valid.push({ x: c.x, z: c.z, d, dot });
+  }
+  // 距离 13m 左右权重最高，从候选池里随机抽
+  const pick = arr => {
+    if(!arr.length) return null;
+    let total = 0;
+    const ws = arr.map(o=>{ const w = 1 / (1 + Math.abs(o.d - 13)*0.14); total += w; return w; });
+    let r = Math.random() * total;
+    for(let i = 0; i < arr.length; i++){ r -= ws[i]; if(r <= 0) return arr[i]; }
+    return arr[arr.length-1];
+  };
+  // 1) 理想：9~24m，且 16m 内不刷在正前方视锥
+  let chosen = pick(valid.filter(o=> o.d >= SPAWN_MIN_DIST && o.d <= SPAWN_NEAR_MAX && !(o.dot > 0.45 && o.d < 16)));
+  // 2) 放宽：9~34m，允许偏前方但不贴脸
+  if(!chosen) chosen = pick(valid.filter(o=> o.d >= SPAWN_MIN_DIST && o.d <= SPAWN_FAR_MAX && o.dot < 0.75));
+  // 3) 再放宽：任何 ≥9m 的点里取最近的
+  if(!chosen){
+    const pool = valid.filter(o=> o.d >= SPAWN_MIN_DIST);
+    if(pool.length) chosen = pool.reduce((a,b)=> b.d < a.d ? b : a);
+  }
+  // 4) 兜底：取最远的有效点；若全部过近（<9m），在玩家周围 11m 环带找可行走点
+  if(!chosen && valid.length) chosen = valid.reduce((a,b)=> b.d > a.d ? b : a);
+  if(!chosen || chosen.d < SPAWN_MIN_DIST){
+    for(let i = 0; i < 24; i++){
+      const ang = Math.random()*Math.PI*2;
+      const x = clampW(player.pos.x + Math.cos(ang)*11);
+      const z = clampW(player.pos.z + Math.sin(ang)*11);
+      if(pointBlocked(x, z, 0.6)) continue;
+      const d = Math.hypot(x-player.pos.x, z-player.pos.z);
+      if(d >= SPAWN_MIN_DIST){ chosen = { x, z, d, dot: 0 }; break; }
+    }
+  }
+  if(!chosen) chosen = { x: clampW(player.pos.x), z: clampW(player.pos.z - 11) };
+  return chosen;
+}
+
+function spawnZombie(){
+  // 在玩家外侧 9~24m 的环带刷怪（优先侧后方），既不会贴脸也不会让玩家干等
+  const sp = pickSpawnPos();
+  const x = sp.x, z = sp.z;
 
   const spec = pickSpecial();
   let zmb;
@@ -2462,7 +2619,7 @@ function playerShoot(){
   const wallDist = wallBlockDistance(camera.position, dir, 40, 0.05);
   if(hits.length && hits[0].distance <= wallDist - 0.02){
     const zmb = findZombie(hits[0].object);
-    if(zmb){ damageZombie(zmb, 25, hits[0].point); to = hits[0].point; flashHitmark(); }
+    if(zmb){ damageZombie(zmb, playerShotDamage(), hits[0].point); to = hits[0].point; flashHitmark(); }
   } else {
     to = camera.position.clone().addScaledVector(dir, Math.max(0.6, Math.min(40, wallDist)));
   }
@@ -3579,9 +3736,9 @@ function updateHUD(){
     }
   }
   const chW = curChapter();
-  const objW = currentMap && currentMap.objective;
-  const totalW = chW ? Math.max(chW.wavesToClear, objW ? ((objW.requiresWave || 1) + 1) : 0) : 1;
-  $("wave").textContent = Math.min(wave, totalW) + "/" + totalW;
+  const totalW = chW ? chW.wavesToClear : 1;
+  // 机关触发的是「警报波」，单独标出；否则显示 1/2、2/2，与 wavesToClear 配置一致
+  $("wave").textContent = (chW && wave > totalW) ? "警报波" : (Math.min(wave, totalW) + "/" + totalW);
   $("kills").textContent = kills;
   $("remain").textContent = zombies.filter(z=>!z.dead).length + spawnQueue;
   $("mag").textContent = ammo.mag;
@@ -3651,10 +3808,10 @@ function bindInput(){
   addEventListener("keydown", e=>{
     keys[e.code] = true;
     Sound.ensure();
-    if(e.code === "KeyP"){ if(!Campaign.dlg.active && !gameOver) togglePause(); return; }
-    if(Campaign.dlg.active){
-      if(e.code === "Space" || e.code === "Enter"){ e.preventDefault(); _dlgNext(); }
-      return;
+    if(e.code === "KeyP"){ if(!gameOver && !paused) togglePause(); else if(paused) resumeGame(); return; }
+    // 对白是不阻塞的战斗字幕：空格/回车翻页，其余操作（移动/射击/指令）照常
+    if(Campaign.dlg.active && (e.code === "Space" || e.code === "Enter")){
+      e.preventDefault(); _dlgNext(); return;
     }
     if(paused || gameOver || Campaign.phase === "menu") return;
     if(e.code === "KeyR") startReload();
@@ -3673,14 +3830,17 @@ function bindInput(){
   });
   addEventListener("mousemove", e=>{
     if(!locked) return;
-    player.yaw   -= e.movementX * 0.0022;
-    player.pitch -= e.movementY * 0.0022;
+    const sens = 0.0022 * settings.sensMouse;
+    player.yaw   -= e.movementX * sens;
+    player.pitch -= e.movementY * sens;
     player.pitch = Math.max(-1.45, Math.min(1.45, player.pitch));
     camera.rotation.set(player.pitch, player.yaw, 0);
   });
   addEventListener("mousedown", e=>{
-    if(Campaign.dlg.active || paused || gameOver || Campaign.phase !== "combat") return;
+    if(paused || gameOver || Campaign.phase !== "combat") return;
     if(e.target && e.target.closest && e.target.closest("button")) return;
+    // 对白期间点击画面 = 翻到下一句（对白很短，自动翻页兜底）
+    if(Campaign.dlg.active && locked && e.button === 0){ _dlgNext(); return; }
     if(locked && e.button === 0){ fireHeld = true; playerShoot(); }
   });
   addEventListener("mouseup", e=>{
@@ -3712,6 +3872,35 @@ function bindInput(){
   if(muteBtn) muteBtn.addEventListener("click", toggleMute);
   if(muteMenu) muteMenu.addEventListener("click", toggleMute);
   syncMuteBtn();
+
+  // 设置面板：灵敏度 / FOV，立即生效并写入 localStorage
+  function syncSettingsUI(){
+    const ms = $("setSensMouse"), ts = $("setSensTouch"), fv = $("setFov");
+    if(ms){ ms.value = settings.sensMouse.toFixed(1); const v = $("setSensMouseVal"); if(v) v.textContent = settings.sensMouse.toFixed(1) + "×"; }
+    if(ts){ ts.value = settings.sensTouch.toFixed(1); const v = $("setSensTouchVal"); if(v) v.textContent = settings.sensTouch.toFixed(1) + "×"; }
+    if(fv){ fv.value = settings.fov; const v = $("setFovVal"); if(v) v.textContent = settings.fov + "°"; }
+  }
+  const elSensMouse = $("setSensMouse"), elSensTouch = $("setSensTouch"), elFov = $("setFov");
+  if(elSensMouse) elSensMouse.addEventListener("input", e=>{
+    const n = parseFloat(e.target.value);
+    settings.sensMouse = Math.max(0.4, Math.min(2.2, isFinite(n) ? n : 1));
+    const v = $("setSensMouseVal"); if(v) v.textContent = settings.sensMouse.toFixed(1) + "×";
+    saveSettings();
+  });
+  if(elSensTouch) elSensTouch.addEventListener("input", e=>{
+    const n = parseFloat(e.target.value);
+    settings.sensTouch = Math.max(0.4, Math.min(2.2, isFinite(n) ? n : 1));
+    const v = $("setSensTouchVal"); if(v) v.textContent = settings.sensTouch.toFixed(1) + "×";
+    saveSettings();
+  });
+  if(elFov) elFov.addEventListener("input", e=>{
+    const n = parseFloat(e.target.value);
+    settings.fov = Math.max(60, Math.min(95, isFinite(n) ? n : 74));
+    const v = $("setFovVal"); if(v) v.textContent = settings.fov + "°";
+    applyFov();
+    saveSettings();
+  });
+  syncSettingsUI();
 
   startBtn.addEventListener("click", ()=>{
     Sound.ensure(); Sound.uiClick();
@@ -3757,11 +3946,8 @@ function enterGame(){
   overlay.classList.add("hidden");
   hud.classList.remove("hidden");
   if(!started){ started = true; }
-  // 目标无线电等 HUD 显示后再播，避免开场对白期间悄悄过期
-  if(Campaign.phase === "combat" && !objectiveRadioShown && curChapter()){
-    objectiveRadioShown = true;
-    radioShow(curChapter().objective);
-  }
+  // 目标无线电等 HUD 显示后再播（对白期间不抢屏，对白结束由 announceObjective 播报）
+  if(Campaign.phase === "combat") announceObjective();
 }
 
 // 主菜单进度与章节选择
@@ -3813,6 +3999,8 @@ function togglePause(){
 
 function backToMenu(){
   Campaign.phase = "menu";
+  clearTimeout(Campaign.dlg.timer);
+  Campaign.dlg.active = false; Campaign.dlg.onDone = null; Campaign.dlg.queue = [];
   gameOver = false; paused = false; started = false; locked = false;
   $("campaignEnd").style.display = "none";
   $("introOverlay").style.display = "none";
@@ -3840,7 +4028,7 @@ function bindTouch(){
   }
 
   stickZone.addEventListener("touchstart", e=>{
-    if(paused || gameOver || Campaign.dlg.active) return;
+    if(paused || gameOver) return;
     e.preventDefault();
     const t = e.changedTouches[0];
     stick.id = t.identifier; stick.ox = t.clientX; stick.oy = t.clientY;
@@ -3863,7 +4051,7 @@ function bindTouch(){
   stickZone.addEventListener("touchcancel", releaseStick);
 
   lookZone.addEventListener("touchstart", e=>{
-    if(paused || gameOver || Campaign.dlg.active) return;
+    if(paused || gameOver) return;
     e.preventDefault();
     const t = e.changedTouches[0];
     look.id = t.identifier; look.lx = t.clientX; look.ly = t.clientY;
@@ -3874,8 +4062,9 @@ function bindTouch(){
       if(t.identifier !== look.id) continue;
       const dx = t.clientX - look.lx, dy = t.clientY - look.ly;
       look.lx = t.clientX; look.ly = t.clientY;
-      player.yaw -= dx*0.005;
-      player.pitch -= dy*0.005;
+      const sensT = 0.005 * settings.sensTouch;
+      player.yaw -= dx * sensT;
+      player.pitch -= dy * sensT;
       player.pitch = Math.max(-1.45, Math.min(1.45, player.pitch));
       camera.rotation.set(player.pitch, player.yaw, 0);
     }
@@ -3887,8 +4076,10 @@ function bindTouch(){
   lookZone.addEventListener("touchcancel", releaseLook);
 
   btnFire.addEventListener("touchstart", e=>{
-    if(paused || gameOver || Campaign.dlg.active || Campaign.phase !== "combat") return;
-    e.preventDefault(); Sound.ensure(); btnFire.classList.add("pressed"); fireHeld = true; playerShoot();
+    if(paused || gameOver || Campaign.phase !== "combat") return;
+    e.preventDefault(); Sound.ensure();
+    if(Campaign.dlg.active){ _dlgNext(); return; }
+    btnFire.classList.add("pressed"); fireHeld = true; playerShoot();
   }, {passive:false});
   const endFire = e=>{ e.preventDefault(); btnFire.classList.remove("pressed"); fireHeld = false; };
   btnFire.addEventListener("touchend", endFire);
@@ -3922,24 +4113,21 @@ function animate(){
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
   if(locked && !gameOver && !paused){
-    if(Campaign.dlg.active){
-      updateHUD();
-    } else {
-      updatePlayer(dt);
-      if(fireHeld) playerShoot();
-      updateZombies(dt);
-      updateAllies(dt);
-      updatePlayerRescue(dt);
-      updatePlayerRoleAbilities(dt);
-      updateWaves(dt);
-      updateObjective(dt);
-      checkSafehouse();
-      if(ammo.reloading && performance.now()/1000 >= ammo.reloadEnd){
-        ammo.reloading = false; ammo.mag = ammo.magSize;
-      }
-      hudTimer += dt;
-      if(hudTimer >= 0.08){ hudTimer = 0; updateHUD(); }
+    // 开场对白只是底部字幕，不再冻结战斗与移动
+    updatePlayer(dt);
+    if(fireHeld) playerShoot();
+    updateZombies(dt);
+    updateAllies(dt);
+    updatePlayerRescue(dt);
+    updatePlayerRoleAbilities(dt);
+    updateWaves(dt);
+    updateObjective(dt);
+    checkSafehouse();
+    if(ammo.reloading && performance.now()/1000 >= ammo.reloadEnd){
+      ammo.reloading = false; ammo.mag = ammo.magSize;
     }
+    hudTimer += dt;
+    if(hudTimer >= 0.08){ hudTimer = 0; updateHUD(); }
   }
   // 后坐回弹
   player.recoil = Math.max(0, player.recoil - dt*0.35);
@@ -3989,16 +4177,58 @@ function animate(){
 }
 
 // ---------- 启动 ----------
+function showFatal(title, detail){
+  try{
+    const el = document.getElementById("fatalOverlay");
+    const t = document.getElementById("fatalTitle");
+    const d = document.getElementById("fatalDetail");
+    if(t) t.textContent = title;
+    if(d) d.textContent = detail;
+    if(el) el.classList.add("show");
+    const sb = document.getElementById("startBtn");
+    if(sb){ sb.disabled = true; sb.textContent = "无法启动"; }
+    const ov = document.getElementById("overlay");
+    if(ov) ov.classList.remove("hidden");
+    const hudEl = document.getElementById("hud");
+    if(hudEl) hudEl.classList.add("hidden");
+  }catch(_){}
+}
+function webglSupported(){
+  try{
+    const c = document.createElement("canvas");
+    return !!(window.WebGLRenderingContext && (c.getContext("webgl") || c.getContext("experimental-webgl")));
+  }catch(_){ return false; }
+}
 function init(){
-  clock = new THREE.Clock();
-  initCampaign();
-  buildScene();
-  applySquadRole(Campaign.save.player || "leader");
-  camera.position.set(player.pos.x, 1.7, player.pos.z);
-  camera.rotation.set(player.pitch, player.yaw, 0);
-  bindInput();
-  renderMenu();
-  animate();
+  try{
+    // 1) 渲染库未加载（CDN 失败 / 被拦截）
+    if(window.__THREE_FAILED__ || typeof THREE === "undefined"){
+      showFatal("渲染引擎加载失败",
+        "Three.js 渲染库未能加载。请检查网络连接后刷新页面；若当前网络访问 jsdelivr 受限，可稍后重试或切换网络环境。");
+      return;
+    }
+    // 2) 浏览器 / 设备不支持 WebGL 或关闭了硬件加速
+    if(!webglSupported()){
+      showFatal("当前设备无法运行 WebGL",
+        "本游戏需要 WebGL 3D 渲染能力。请换用较新的 Chrome / Edge / Firefox / Safari，并在浏览器设置中开启「硬件加速」后刷新页面。");
+      return;
+    }
+    loadSettings();
+    clock = new THREE.Clock();
+    initCampaign();
+    buildScene();
+    applySquadRole(Campaign.save.player || "leader");
+    camera.position.set(player.pos.x, 1.7, player.pos.z);
+    camera.rotation.set(player.pitch, player.yaw, 0);
+    bindInput();
+    renderMenu();
+    animate();
+  }catch(err){
+    console.error("[死寂防线] 初始化失败:", err);
+    showFatal("3D 场景初始化失败",
+      "启动过程中出现错误：" + (err && err.message ? err.message : String(err)) +
+      "。这通常与 WebGL / 硬件加速或显卡驱动有关，请尝试更换浏览器或设备后重试。");
+  }
 }
 
 init();
@@ -4028,7 +4258,8 @@ window.__L4D_TEST__ = {
   get zombies(){ return zombies; },
   get waveRevives(){ return waveRevives; },
   get rescueCount(){ return rescueCount; },
-  get downCount(){ return downCount; }
+  get downCount(){ return downCount; },
+  pickSpawnPos, playerShotDamage, announceObjective, settings
 };
 })();
 </script>
