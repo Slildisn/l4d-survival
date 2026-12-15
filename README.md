@@ -1,5 +1,3 @@
-<img src="https://slildisn.github.io/assets/84467c43af.webp" align="right" width="132" alt="CYRENE 看板娘">
-
 <div align="center">
 
 # 🔥 像素余烬：死寂防线 - 官方正版
