@@ -3031,10 +3031,12 @@ function updateZombies(dt){
 // ---------- 队友 AI（掩体支援 / 分散阵型 / 交叉火力 / 归队掩护） ----------
 // 各角色阵型方位：tank 顶前，healer 左后，support 右后，围绕主角分散站位
 const ALLY_FORMATION = {
-  leader:  { angle: 0.75,         r: 2.6 },
-  tank:    { angle: 0,            r: 2.2 },
-  healer:  { angle: -2.25,         r: 3.0 },
-  support: { angle:  2.25,         r: 3.0 }
+  // angle 以玩家正前方为 0、正值右侧。正前方视锥留空，队友分列左右前后，
+  // 避免“集合”时站到玩家正前方挡住准星/视野（老陈不再占正前方阵位）。
+  leader:  { angle: -0.85,        r: 2.6 },  // 左前
+  tank:    { angle:  1.05,        r: 2.4 },  // 右前侧（肉盾偏侧面，留足正中视野）
+  healer:  { angle: -2.40,        r: 3.0 },  // 左后
+  support: { angle:  2.40,        r: 3.0 }   // 右后
 };
 function allyOut(a){ return !!(a && (a.down || a.dead)); }
 
@@ -3348,8 +3350,8 @@ function updateAllies(dt){
     } else if(allyOrder === "assault"){
       if(assaultPhase === "rally"){
         // 第一步：先集合到玩家四周阵型，等三人就位再一起进攻
-        const f = ALLY_FORMATION[a.role] || { angle: 0, r: 1.8 };
-        const off = formationOffset(player.yaw, f.angle, 1.8);
+        const f = ALLY_FORMATION[a.role] || { angle: 0, r: 2.4 };
+        const off = formationOffset(player.yaw, f.angle, f.r);
         target.set(player.pos.x + off.x, 0, player.pos.z + off.z);
         a.group.lookAt(player.pos.x, 0, player.pos.z);
         const allReady = allies.every(o=>allyOut(o) || o.rescueId || o.group.position.distanceTo(player.pos) < 2.6);
@@ -3401,9 +3403,9 @@ function updateAllies(dt){
         a.group.lookAt(a.roamPos.x, 0, a.roamPos.z);
       }
     } else {
-      // 跟随指令：紧贴玩家阵型，仅近身接战，不主动前压
-      const f = ALLY_FORMATION[a.role] || { angle: 0, r: 1.6 };
-      const off = formationOffset(player.yaw, f.angle, 1.7);
+      // 跟随指令：按阵型围在玩家四周（正前方视锥留空），仅近身接战，不主动前压
+      const f = ALLY_FORMATION[a.role] || { angle: 0, r: 2.4 };
+      const off = formationOffset(player.yaw, f.angle, f.r);
       target.set(player.pos.x + off.x, 0, player.pos.z + off.z);
       if(nearest && nd < 3.2){
         a.group.lookAt(nearest.group.position.x, 0, nearest.group.position.z);
