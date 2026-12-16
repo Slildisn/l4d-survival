@@ -1747,7 +1747,7 @@ let sniperMarkToastShown = false;
 let leaderBuff = 0;         // 秦野·突击号令：击杀特感后的换弹/移速加成剩余秒数
 const MEDIC = {
   maxKits: 5, startKits: 3, kitsPerWave: 1,
-  healInterval: 1.25, healAmount: 12, healRatio: 0.95, healRange: 5.0,
+  healInterval: 0.75, healAmount: 20, healRatio: 0.95, healRange: 5.0,
   selfRegen: 4.0,
   downBleed: 20,
   rescueRange: 1.9,
@@ -4407,7 +4407,7 @@ function updateHUD(){
 // ---------- 选择操控角色 ----------
 const ROLE_INFO = {
   leader:  "均衡突击：标准移速，正面火力输出，200 HP。",
-  healer:  "医疗位：每秒自愈 4 HP；每 1.25 秒给 5 米内最残血队友回 12 HP；救起倒地队友，消耗医疗包复活阵亡队友。",
+  healer:  "医疗位：每秒自愈 4 HP；每 0.75 秒给 5 米内最残血队友回 20 HP；救起倒地队友，消耗医疗包复活阵亡队友。",
   tank:    "重装肉盾：320 HP，自带减伤，移速稍慢，顶在前面吸引火力。",
   support: "黑客辅助：180 HP，清完一波后自动黑入安全门，全队射击/装填冷却加快 3 秒。",
   sniper:  "冷面狙击：180 HP，后排远程高单体伤害，优先点杀喷吐者/拖拽者/扑跃者/静默者等特感；每波开始标记并短减速特感，被近身后撤；也能救队友并会被队友救援。"
