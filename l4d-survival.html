@@ -535,7 +535,7 @@
         <div class="row"><span class="nm">阿琳 · 战地护士</span>：医疗位，缓慢自愈，优先治疗附近（5 米内）血量比例最低的队友（包括你）；会冲去救援倒地队友，消耗医疗包复活阵亡队友（有冷却与每波上限）；她倒地或阵亡后，其他队友和你也能靠近救起/复活（恢复 40%~45% 血量）。</div>
         <div class="row"><span class="nm">老陈 · 重装老兵</span>：肉盾位，护甲厚重血量最高，顶在最前方吸引火力。</div>
         <div class="row"><span class="nm">小凯 · 极客黑客</span>：辅助位，中等输出，肃清一波后黑入安全门、加快冷却。</div>
-        <div class="row"><span class="nm">苏晴 · 冷面狙击手</span>：后排狙击位，90 HP，远程高单体伤害，优先点杀喷吐者/拖拽者/扑跃者/静默者等特殊感染者；每波开始标记并短减速特感，被近身会后撤；也能救起/复活队友，也会被队友救起/复活。</div>
+        <div class="row"><span class="nm">苏晴 · 冷面狙击手</span>：后排狙击位，180 HP，远程高单体伤害，优先点杀喷吐者/拖拽者/扑跃者/静默者等特殊感染者；每波开始标记并短减速特感，被近身会后撤；也能救起/复活队友，也会被队友救起/复活。</div>
         <div class="row"><span class="nm">林晚 · 无线电撤离指挥官（NPC）</span>：不随队作战，在后方指挥中心通过无线电通报路线、尸潮与撤离接应点，全队听她的指令行动。</div>
       </div>
       <div class="keys">
@@ -2607,11 +2607,11 @@ function buildAlly(cfg){
 // ---------- 可选操控角色 ----------
 const PLAYER_ROLES = ["leader", "healer", "tank", "support", "sniper"];
 const ROLE_STATS = {
-  leader:  { hpMax:100, dmg:18, speedMul:1.0,  desc:"均衡突击 · 100 HP" },
-  healer:  { hpMax:100, dmg:12, speedMul:1.0,  desc:"医疗位 · 100 HP · 自愈/近身回血/救援" },
-  tank:    { hpMax:160, dmg:18, speedMul:0.92, desc:"重装肉盾 · 160 HP · 减伤/移速稍慢" },
-  support: { hpMax:90,  dmg:15, speedMul:1.0,  desc:"黑客辅助 · 90 HP · 清波黑入安全门" },
-  sniper:  { hpMax:90,  dmg:46, speedMul:0.96, desc:"冷面狙击 · 90 HP · 远程高伤/标记减速特感/被近身后撤" }
+  leader:  { hpMax:200, dmg:18, speedMul:1.0,  desc:"均衡突击 · 200 HP" },
+  healer:  { hpMax:200, dmg:12, speedMul:1.0,  desc:"医疗位 · 200 HP · 自愈/近身回血/救援" },
+  tank:    { hpMax:320, dmg:18, speedMul:0.92, desc:"重装肉盾 · 320 HP · 减伤/移速稍慢" },
+  support: { hpMax:180, dmg:15, speedMul:1.0,  desc:"黑客辅助 · 180 HP · 清波黑入安全门" },
+  sniper:  { hpMax:180, dmg:46, speedMul:0.96, desc:"冷面狙击 · 180 HP · 远程高伤/标记减速特感/被近身后撤" }
 };
 // 玩家第一人称射击伤害 = 角色 dmg × 系数（秦野 25 / 阿琳 17 / 老陈 25 / 小凯 21）
 // 旧版写死 25，导致选谁输出都一样；现在按角色属性结算，AI 队友仍用原始 dmg。
@@ -4092,11 +4092,11 @@ function updateHUD(){
 
 // ---------- 选择操控角色 ----------
 const ROLE_INFO = {
-  leader:  "均衡突击：标准移速，正面火力输出，100 HP。",
+  leader:  "均衡突击：标准移速，正面火力输出，200 HP。",
   healer:  "医疗位：每秒自愈 4 HP；每 2.5 秒给 5 米内最残血队友回 12 HP；救起倒地队友，消耗医疗包复活阵亡队友。",
-  tank:    "重装肉盾：160 HP，自带减伤，移速稍慢，顶在前面吸引火力。",
-  support: "黑客辅助：90 HP，清完一波后自动黑入安全门，全队射击/装填冷却加快 3 秒。",
-  sniper:  "冷面狙击：90 HP，后排远程高单体伤害，优先点杀喷吐者/拖拽者/扑跃者/静默者等特感；每波开始标记并短减速特感，被近身后撤；也能救队友并会被队友救援。"
+  tank:    "重装肉盾：320 HP，自带减伤，移速稍慢，顶在前面吸引火力。",
+  support: "黑客辅助：180 HP，清完一波后自动黑入安全门，全队射击/装填冷却加快 3 秒。",
+  sniper:  "冷面狙击：180 HP，后排远程高单体伤害，优先点杀喷吐者/拖拽者/扑跃者/静默者等特感；每波开始标记并短减速特感，被近身后撤；也能救队友并会被队友救援。"
 };
 const ROLE_ICONS = { leader:"⚡", healer:"✚", tank:"🛡", support:"⌘", sniper:"🎯" };
 let roleSelectChapter = null, roleSelectChoice = "leader";
