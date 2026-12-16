@@ -4236,9 +4236,9 @@ function startWave(n){
     // 过一波补一个医疗包，最多 5 个；冷却不重置
     if(n > 1) h.medkits = Math.min(MEDIC.maxKits, h.medkits + MEDIC.kitsPerWave);
   }
-  // 5 人小队：在 4 人版尸潮基数上增加约 12%，再按最新要求每波丧尸数量翻倍
-  const baseWaveCount = Math.round((4 + n*2) * 1.25 * 3);
-  spawnQueue = Math.round(baseWaveCount * 1.12 * 2);
+  // 每波在上一波基础上再翻倍：第 1 波 52，之后 104 / 208 / 416 / 832
+  const firstWaveCount = Math.round(Math.round((4 + 1*2) * 1.25 * 3) * 1.12 * 2);
+  spawnQueue = Math.round(firstWaveCount * Math.pow(2, Math.max(0, n - 1)));
   // 苏晴在波次开始时准备标记并短减速接下来的特感（最多 4 个）
   sniperMarkToastShown = false;
   sniperMarksLeft = hasActiveSniper() ? 4 : 0;
