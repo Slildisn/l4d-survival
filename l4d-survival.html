@@ -115,6 +115,12 @@
   #startBtn{ pointer-events:auto; cursor:pointer; border:1px solid #ffd76a; background:transparent;
     color:#ffd76a; font-family:inherit; font-size:18px; letter-spacing:2px; padding:12px 34px; border-radius:8px; }
   #startBtn:hover{ background:#ffd76a; color:#111; }
+  .menu-home{ position:fixed; top:calc(env(safe-area-inset-top,0px) + 10px);
+    right:calc(env(safe-area-inset-right,0px) + 12px); z-index:2;
+    display:inline-flex; align-items:center; gap:5px; padding:8px 14px;
+    border:1px solid rgba(159,208,255,.45); border-radius:8px; color:#9fd0ff;
+    background:rgba(6,7,14,.85); text-decoration:none; font-size:13px; letter-spacing:1px; }
+  .menu-home:hover{ background:#9fd0ff; color:#0a0f1a; }
 
   /* ===== 选择操控角色 ===== */
   #roleOverlay{ position:fixed; inset:0; z-index:45; display:none; align-items:center; justify-content:center;
@@ -547,6 +553,7 @@
       <div class="menu-progress" id="menuProgress"></div>
     <div class="chapter-list" id="chapterList"></div>
     <button id="startBtn">选择角色并进入战场</button>
+    <a class="menu-home" href="https://slildisn.github.io/">← 返回 CYRENE 主站</a>
     <button id="muteMenu" class="menu-mute" aria-label="音效开关"></button>
   </div>
 </div>
