@@ -905,7 +905,7 @@ const CHAPTER_MAP_CH1 = {
     { x:19.9, z:-8, yaw:-Math.PI/2, text:"别回头…", color:"#ff5a5a", y:2.0, w:2.4 }
   ],
   objective:{ x:6, z:-25.5, radius:2.2, hold:1.5, requiresWave:2,
-    label:"启动公寓应急闸门", hint:"清完这一波后，沿竖街往北，到公寓入口启动应急闸门" }
+    label:"启动公寓应急闸门", hint:"残余已清空：沿竖街往北，到公寓入口启动应急闸门" }
 };
 
 // ---------- 第二章 · 地下铁（加长版） ----------
@@ -1703,8 +1703,8 @@ function steerAvoid(a, target, dt, sp, radius){
     if(!pointBlocked(nx, nz, radius)){ picked = {x:nx, z:nz}; break; }
   }
   if(!picked){
-    const ang = baseAng + (a._unstickDir || 1)*0.9;
-    picked = {x: pos.x + Math.sin(ang)*step, z: pos.z + Math.cos(ang)*step};
+    // 四周都被挡住：原地等待导航/脱困逻辑，不强行穿墙
+    return dist;
   }
   pos.x = picked.x; pos.z = picked.z;
   resolveCover(pos, radius);
@@ -2079,7 +2079,7 @@ function resetChapterState(){
     a.hp = a.hpMax; a.down = false; a.dead = false; a.state = "normal";
     a.downT = 0; a.rescueT = 0; a.rescueId = null;
     a.healCd = 0; a.reviveCd = 0;
-    a._stuckT = 0; a._unstickT = 0; a._unstickDir = 1; a._navPath = null;
+    a._stuckT = 0; a._stuckTotal = 0; a._unstickT = 0; a._unstickDir = 1; a._navPath = null; a._coverSpot = null; a._coverEnemy = null; a._coverT = 0; a._sniperRetreat = false;
     a.medkits = a.role === "healer" ? MEDIC.startKits : 0;
     a.group.rotation.z = 0; a.group.position.y = 0;
     const off = (homeOff[a.role] || new THREE.Vector3(0, 0, 0.4)).clone().applyAxisAngle(UP, player.yaw);
@@ -2619,8 +2619,10 @@ function buildAlly(cfg){
     reviveCd:0,
     muzzleFlash: muzzle, flashT: 0,
     roamPos: new THREE.Vector3(), roamT: 0,
-    // 寻路防卡：卡住后短暂沿侧向绕出，避免拐角/掩体/安全门挤成一团
-    _stuckT: 0, _unstickT: 0, _unstickDir: 1
+    // 寻路防卡：卡住后短暂沿侧向绕出，超过 2 秒直接脱困归队
+    _stuckT: 0, _stuckTotal: 0, _unstickT: 0, _unstickDir: 1,
+    // 掩体支援点缓存 / 苏晴后撤滞回
+    _coverSpot: null, _coverEnemy: null, _coverT: 0, _sniperRetreat: false
   };
   g.position.copy(cfg.offset.clone().applyAxisAngle(UP, player.yaw));
   g.userData.ally = a;
@@ -2898,15 +2900,16 @@ function showOrderToast(text){
 function setOrder(order){
   allyOrder = order;
   if(order === "assault"){ assaultPhase = "rally"; assaultRallyT = 0; assaultReadyT = 0; }
+  else { assaultPhase = "rally"; assaultRallyT = 0; assaultReadyT = 0; }
   const f = $("orderFollow"), a = $("orderAssault");
   if(f) f.classList.toggle("on", order === "follow");
   if(a) a.classList.toggle("on", order === "assault");
   const bo = $("btnOrder"); if(bo) bo.textContent = order === "assault" ? "进攻" : "集合";
   const menu = $("orderMenu"); if(menu) menu.classList.remove("open");
   Sound.uiClick();
-  showOrderToast(order === "assault" ? "先集合，全队随后进攻！" : "紧急集合，绕开障碍到我身边！");
+  showOrderToast(order === "assault" ? "全队进攻：老陈前压，其余人掩体后火力支援！" : "紧急集合：停止追击，回到我身边环形护卫！");
 }
-// 取消编队：进入待命自由行动态，两条指令均不高亮，队友各自游走
+// 取消编队：恢复跟随玩家并自动迎敌（不再随机游走/站桩）
 function clearOrder(){
   allyOrder = "idle";
   const f = $("orderFollow"), a = $("orderAssault");
@@ -2914,7 +2917,7 @@ function clearOrder(){
   const bo = $("btnOrder"); if(bo) bo.textContent = "指令";
   const menu = $("orderMenu"); if(menu) menu.classList.remove("open");
   Sound.uiClick();
-  showOrderToast("已取消编队，队友自由行动");
+  showOrderToast("已取消指令：恢复跟随玩家并自动迎敌");
 }
 // 再点一次当前生效的同条指令即取消（toggle）
 function onPickOrder(order){
@@ -3094,7 +3097,9 @@ function nearestAliveTarget(zmb){
   }
   allies.forEach(a=>{
     if(allyOut(a)) return;
-    const d = a.group.position.distanceTo(zmb.group.position);
+    let d = a.group.position.distanceTo(zmb.group.position);
+    // 老陈前压吸引火力：近身范围内丧尸更倾向先揍他
+    if(a.role === "tank" && d < 6.5) d *= 0.72;
     if(!best || d < best.dist) best = { type:"ally", obj:a, dist:d };
   });
   return best || { type:"player", obj:player, dist: player.pos.distanceTo(zmb.group.position) };
@@ -3576,9 +3581,145 @@ function updatePlayerRoleAbilities(dt){
   }
 }
 
+// 点到线段的距离（判断队友/玩家是否挡在射线路径上）
+function segmentPointDist(ax, az, bx, bz, px, pz){
+  const dx = bx-ax, dz = bz-az;
+  const l2 = dx*dx + dz*dz;
+  if(l2 < 1e-6) return Math.hypot(px-ax, pz-az);
+  let t = ((px-ax)*dx + (pz-az)*dz) / l2;
+  t = Math.max(0, Math.min(1, t));
+  return Math.hypot(px - (ax + dx*t), pz - (az + dz*t));
+}
+// 射线是否被玩家或队友挡住：不隔人开枪、不打队友
+function friendlyLineBlocked(a, tx, tz){
+  const ax = a.group.position.x, az = a.group.position.z;
+  const dx = tx-ax, dz = tz-az;
+  const d = Math.hypot(dx, dz);
+  if(d < 0.05) return false;
+  const blockedAt = (px, pz)=>{
+    const t = ((px-ax)*dx + (pz-az)*dz) / (d*d);
+    if(t <= 0.08 || t >= 0.97) return false;
+    return segmentPointDist(ax, az, tx, tz, px, pz) < 0.55;
+  };
+  if(!player.down && !player.dead && blockedAt(player.pos.x, player.pos.z)) return true;
+  for(const o of allies){
+    if(o === a || allyOut(o)) continue;
+    if(blockedAt(o.group.position.x, o.group.position.z)) return true;
+  }
+  return false;
+}
+// 苏晴后撤点：从敌人方向往远处找 7m 左右的可行走点（优先正后方，再依次偏转）
+function findRetreatPoint(a, enemy, desired){
+  const ax = a.group.position.x, az = a.group.position.z;
+  const ex = enemy.group.position.x, ez = enemy.group.position.z;
+  const baseAng = Math.atan2(ax - ex, az - ez);
+  const dists = [desired, desired - 1.0, desired - 2.0, desired - 3.0];
+  const offs = [0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.4, -1.4];
+  for(const dd of dists){
+    let best = null, bestScore = Infinity;
+    for(const off of offs){
+      const ang = baseAng + off;
+      const x = ex + Math.sin(ang)*dd;
+      const z = ez + Math.cos(ang)*dd;
+      if(Math.abs(x) > WORLD-1.5 || Math.abs(z) > WORLD-1.5) continue;
+      if(pointBlocked(x, z, 0.45)) continue;
+      const score = Math.hypot(x - ax, z - az) + Math.abs(off)*3.0;
+      if(score < bestScore){ bestScore = score; best = { x, z }; }
+    }
+    if(best) return best;
+  }
+  return null;
+}
+// 给支援位找掩体后的射击点：障碍物背离敌人的一侧，靠近自身/玩家，与敌人保持合适距离
+function findCoverSpot(a, enemy){
+  const ex = enemy.group.position.x, ez = enemy.group.position.z;
+  const now = performance.now();
+  if(a._coverSpot && a._coverT > now && a._coverEnemy === enemy &&
+     !pointBlocked(a._coverSpot.x, a._coverSpot.z, 0.45)) return a._coverSpot;
+  let best = null, bestScore = Infinity;
+  const ideal = a.role === "sniper" ? 11 : (a.role === "support" ? 8.5 : 6.5);
+  const maxED = a.role === "sniper" ? 20 : 14;
+  for(const o of obstacles){
+    const top = obstacleTop(o);
+    if(top < 0.85) continue;
+    const r = o.kind === "circle" ? o.r : Math.max(o.hw, o.hd);
+    if(r > 6 || r < 0.25) continue;
+    const dEO = Math.hypot(o.x-ex, o.z-ez);
+    if(dEO < 1.0 || dEO > 22) continue;
+    const ux = (o.x-ex)/dEO, uz = (o.z-ez)/dEO;
+    const off = r + 0.85;
+    const cx = o.x + ux*off, cz = o.z + uz*off;
+    if(Math.abs(cx) > WORLD-1.7 || Math.abs(cz) > WORLD-1.7) continue;
+    if(pointBlocked(cx, cz, 0.45)) continue;
+    const dEnemy = Math.hypot(cx-ex, cz-ez);
+    if(dEnemy < 3.0 || dEnemy > maxED) continue;
+    const dPlayer = Math.hypot(cx-player.pos.x, cz-player.pos.z);
+    if(dPlayer > 13) continue;
+    const dAlly = Math.hypot(cx-a.group.position.x, cz-a.group.position.z);
+    const score = dAlly*0.65 + Math.abs(dEnemy - ideal)*1.25 + Math.max(0, dPlayer-6)*0.35;
+    if(score < bestScore){ bestScore = score; best = { x:cx, z:cz }; }
+  }
+  a._coverSpot = best; a._coverEnemy = enemy;
+  a._coverT = now + 800 + Math.random()*400;
+  return best;
+}
+// 队友卡住超过 2 秒：自动脱困，传送到玩家附近可通行点
+let _lastTpToast = 0;
+function teleportAllyNearPlayer(a){
+  const slot = ALLY_FORMATION[a.role] || { angle: Math.PI, r: 2.4 };
+  const sp = safeFormationPoint(player.yaw, slot.angle, Math.min(slot.r, 2.6));
+  const tries = [{ x: sp.x, z: sp.z }];
+  for(let i=0;i<12;i++){
+    const ang = player.yaw + Math.PI + (i-5.5)*0.6;
+    const rr = 1.7 + (i%3)*0.5;
+    tries.push({ x: player.pos.x - Math.sin(ang)*rr, z: player.pos.z - Math.cos(ang)*rr });
+  }
+  for(const p of tries){
+    if(Math.abs(p.x) > WORLD-1.5 || Math.abs(p.z) > WORLD-1.5) continue;
+    if(pointBlocked(p.x, p.z, 0.5)) continue;
+    let ok = true;
+    for(const o of allies){
+      if(o === a || allyOut(o)) continue;
+      if(Math.hypot(p.x-o.group.position.x, p.z-o.group.position.z) < 0.95){ ok = false; break; }
+    }
+    if(!ok) continue;
+    a.group.position.set(p.x, 0, p.z);
+    resolveCover(a.group.position, 0.45);
+    a.group.position.x = Math.max(-WORLD+1, Math.min(WORLD-1, a.group.position.x));
+    a.group.position.z = Math.max(-WORLD+1, Math.min(WORLD-1, a.group.position.z));
+    a.group.position.y = 0;
+    a._stuckT = 0; a._stuckTotal = 0; a._unstickT = 0;
+    a._navPath = null; a._navGoal = null; a._navT = 0;
+    a.rescueT = 0; a.rescueId = null;
+    const now = performance.now();
+    if(now - _lastTpToast > 2500){ _lastTpToast = now; showMedNotice(a.name + " 卡住脱困，已回到队伍附近", "good"); }
+    return true;
+  }
+  return false;
+}
 function formationOffset(yaw, angle, r){
   // angle 以玩家正前方为 0，正值为右侧；返回世界坐标偏移
   return new THREE.Vector3(Math.sin(angle)*r, 0, -Math.cos(angle)*r).applyAxisAngle(UP, yaw);
+}
+// 找到一个可站立的阵型点：目标点被墙/掩体挡住时依次缩短半径、微调角度，避免队友往墙里挤
+function safeFormationPoint(yaw, angle, r){
+  const dAngles = [0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05];
+  const scales = [1, 0.8, 0.62, 0.46];
+  for(const da of dAngles){
+    for(const sc of scales){
+      const off = formationOffset(yaw, angle + da, r * sc);
+      const x = player.pos.x + off.x, z = player.pos.z + off.z;
+      if(Math.abs(x) > WORLD-1.5 || Math.abs(z) > WORLD-1.5) continue;
+      if(pointBlocked(x, z, 0.5)) continue;
+      return { x, z };
+    }
+  }
+  const back = formationOffset(yaw, Math.PI, 1.8);
+  return { x: player.pos.x + back.x, z: player.pos.z + back.z };
+}
+function setFormationTarget(target, yaw, f){
+  const p = safeFormationPoint(yaw, f.angle, f.r);
+  target.set(p.x, 0, p.z);
 }
 function updateAllies(dt){
   if(player.coverT > 0) player.coverT -= dt;
@@ -3596,6 +3737,45 @@ function updateAllies(dt){
     }
   });
 
+  // ---- 每帧战场态势（所有队友共用） ----
+  const activeZ = [];
+  zombies.forEach(z=>{ if(!z.dead && z.dying < 0) activeZ.push(z); });
+  const waveHold = activeZ.length === 0 && spawnQueue === 0;   // 残余 0：本轮/本场已清空
+  const objCfg = currentMap && currentMap.objective;
+  const objReady = !!(objCfg && Campaign.phase === "combat" && !objectiveState.done &&
+                      wave >= (objCfg.requiresWave || 1));
+  const atGate = !!(objReady && waveHold &&
+                    Math.hypot(player.pos.x - objCfg.x, player.pos.z - objCfg.z) < Math.max(4.5, (objCfg.radius || 2.2) + 2.2));
+  let playerThreatCount = 0, playerThreatNear = false;
+  activeZ.forEach(z=>{
+    const dp = Math.hypot(z.group.position.x - player.pos.x, z.group.position.z - player.pos.z);
+    if(dp < 6.2) playerThreatCount++;
+    if(dp < 3.4) playerThreatNear = true;
+  });
+  const playerSwarmed = playerThreatNear || playerThreatCount >= 2;
+  // 救援掩护焦点：有人正在施救，或有队友倒地/待复活（阿琳可救）时，其余人围点掩护
+  let rescueFocus = null, activeRescuer = null;
+  for(const o of allies){
+    if(allyOut(o) || !o.rescueId) continue;
+    const t = allies.find(x=>x.id === o.rescueId) || (o.rescueId === player.id ? player : null);
+    activeRescuer = o;
+    rescueFocus = t === player ? player.pos : (t && t.group ? t.group.position : o.group.position);
+    break;
+  }
+  if(!rescueFocus && player.rescueId){
+    const t = allies.find(x=>x.id === player.rescueId);
+    if(t){ activeRescuer = player; rescueFocus = t.group.position; }
+  }
+  if(!rescueFocus){
+    const healerActive = (player.role === "healer" && !player.down && !player.dead)
+      || allies.some(o=>o.role === "healer" && !allyOut(o));
+    if(healerActive){
+      const outAlly = allies.find(o=>allyOut(o));
+      if(outAlly) rescueFocus = outAlly.group.position;
+      else if(player.down) rescueFocus = player.pos;
+    }
+  }
+
   allies.forEach(a=>{
     // 倒地 / 阵亡：不作战、不自愈、不救人
     if(allyOut(a)){
@@ -3607,146 +3787,201 @@ function updateAllies(dt){
     const regen = a.role === "healer" ? MEDIC.selfRegen : 1.5;
     if(a.hp < a.hpMax) a.hp = Math.min(a.hpMax, a.hp + regen*dt);
 
-    // 找最近丧尸（苏晴视野/射程更远；忽略已倒地死亡动画中的目标）
-    let nearest = null, nd = a.role === "sniper" ? 28 : 16;
-    zombies.forEach(z=>{
-      if(z.dead || z.dying >= 0) return;
-      const d = z.group.position.distanceTo(a.group.position);
+    // 最近丧尸（用于走位/后撤判断）
+    let nearest = null, nd = Infinity;
+    activeZ.forEach(z=>{
+      const d = Math.hypot(z.group.position.x - a.group.position.x, z.group.position.z - a.group.position.z);
       if(d < nd){ nd = d; nearest = z; }
     });
 
-    const target = new THREE.Vector3();
-    const distPlayer = a.group.position.distanceTo(player.pos);
+    // ---- 索敌：特感优先 > 救援/玩家身边威胁 > 距离最近；要求无遮挡、不穿队友 ----
+    a.shootCd -= dt;
+    if(a._aimTarget && (a._aimTarget.dead || a._aimTarget.dying >= 0)) a._aimTarget = null;
+    let fireTarget = null;
+    if(a.shootCd <= 0 && activeZ.length){
+      const range = a.role === "sniper" ? 26 : (a.role === "support" ? 18 : 16);
+      const ax0 = a.group.position.x, az0 = a.group.position.z;
+      const inRange = activeZ.filter(z=>Math.hypot(z.group.position.x - ax0, z.group.position.z - az0) <= range);
+      const helpPlayer = playerSwarmed && a.role !== "healer" &&
+                         Math.hypot(ax0 - player.pos.x, az0 - player.pos.z) < 10;
+      const keyOf = z=>{
+        let k = 0;
+        if(rescueFocus){
+          const dzr = Math.hypot(z.group.position.x - rescueFocus.x, z.group.position.z - rescueFocus.z);
+          if(dzr < 9.5) k -= 5000;
+        }
+        if(helpPlayer){
+          const dzp = Math.hypot(z.group.position.x - player.pos.x, z.group.position.z - player.pos.z);
+          if(dzp < 6.5) k -= 3000;
+        }
+        if(z.special || z.ability) k -= 1000;        // 特感（喷吐者/拖拽者/扑跃者/静默者/重装巨怪）优先
+        if(a.role === "sniper" && z.marked) k -= 60; // 苏晴优先补枪已标记目标
+        return k;
+      };
+      inRange.sort((p, q)=>{
+        const kp = keyOf(p), kq = keyOf(q);
+        if(kp !== kq) return kp - kq;
+        return Math.hypot(p.group.position.x - ax0, p.group.position.z - az0)
+             - Math.hypot(q.group.position.x - ax0, q.group.position.z - az0);
+      });
+      for(let ci=0; ci<inRange.length && ci<10; ci++){
+        const z = inRange[ci];
+        const zx = z.group.position.x, zz = z.group.position.z;
+        if(bulletLineBlocked(ax0, az0, zx, zz, 0.08, 1.45)) continue; // 不隔墙乱打
+        if(friendlyLineBlocked(a, zx, zz)) continue;                   // 不打队友、不穿人误伤
+        fireTarget = z; break;
+      }
+    }
+    if(fireTarget) a._aimTarget = fireTarget;
+    const lookTarget = fireTarget || a._aimTarget || (nearest && nd < 20 ? nearest : null);
 
-    // 救援任务：阿琳优先救倒地队友，其次复活阵亡（要医疗包+冷却+每波上限）；
-    // 其他队友只救倒地的；阿琳自己倒地/阵亡时由队友或主角来救。
+    const target = new THREE.Vector3();
+    const distPlayer = Math.hypot(a.group.position.x - player.pos.x, a.group.position.z - player.pos.z);
+
+    // ---- 救援任务 ----
+    // 阿琳优先救倒地，其次复活阵亡（医疗包+冷却+每波上限）；其他队友救倒地，并可复活阵亡的阿琳/苏晴
     let rescueTarget = null;
     if(a.role === "healer"){
       rescueTarget = nearestOutAlly(a.group.position, "down");
       if(!rescueTarget && canReviveDead(a)) rescueTarget = nearestOutAlly(a.group.position, "dead");
     } else {
       rescueTarget = nearestOutAlly(a.group.position, "down");
-      // 玩家倒地时不限制 14 米距离，队友会跨图赶来救
-      if(rescueTarget && rescueTarget !== player && rescueTarget.group.position.distanceTo(a.group.position) > 14) rescueTarget = null;
-      // 阿琳或苏晴阵亡时，队友也能靠近复活（消耗急救冷却，受每波上限约束）
+      if(rescueTarget && rescueTarget !== player &&
+         rescueTarget.group.position.distanceTo(a.group.position) > 20) rescueTarget = null;
       if(!rescueTarget) rescueTarget = nearestRevivableDead(a);
     }
 
-    if(player.coverT > 0){
-      // 玩家受击：按角色方位分流靠拢身侧掩护，避免扎堆背后
-      const f = ALLY_FORMATION[a.role] || { angle: a.role==="tank" ? 0 : 1.5 };
-      const off = formationOffset(player.yaw, f.angle, 1.3);
-      target.set(player.pos.x + off.x, 0, player.pos.z + off.z);
-      a.group.lookAt(player.pos.x, 0, player.pos.z);
-    } else if(allyOrder === "assault"){
+    // ---- 走位目标 ----
+    const f = ALLY_FORMATION[a.role] || { angle: 0, r: 2.4 };
+    setFormationTarget(target, player.yaw, f);
+    let guardMode = false;
+
+    if(player.coverT > 0 && !rescueTarget){
+      // 玩家受击：按角色方位分流靠拢身侧掩护
+      setFormationTarget(target, player.yaw, { angle: f.angle, r: 1.3 });
+    } else if(allyOrder === "assault" && !rescueTarget){
       if(assaultPhase === "rally"){
-        // 第一步：先集合到玩家前方扇形阵型，四名队友全部就位再一起进攻
-        const f = ASSAULT_FORMATION[a.role] || { angle: 0, r: 2.4 };
-        const off = formationOffset(player.yaw, f.angle, f.r);
-        target.set(player.pos.x + off.x, 0, player.pos.z + off.z);
-        a.group.lookAt(player.pos.x, 0, player.pos.z);
-        // 就位判定：每人必须真正走到自己前方的集结点附近（不能只判断离玩家近，
-        // 否则五人在出生点本来就都离玩家很近，会直接跳过集合）。
+        // 全队进攻第一步：先集合到玩家前方扇形阵型，再一起压上
+        const af = ASSAULT_FORMATION[a.role] || { angle: 0, r: 2.4 };
+        setFormationTarget(target, player.yaw, af);
         const allReady = allies.every(o=>{
           if(allyOut(o) || o.rescueId) return true;
           const of = ASSAULT_FORMATION[o.role] || { angle: 0, r: 2.4 };
-          const slot = formationOffset(player.yaw, of.angle, of.r);
-          const sx = player.pos.x + slot.x, sz = player.pos.z + slot.z;
-          return Math.hypot(o.group.position.x - sx, o.group.position.z - sz) < 1.1;
+          const sp = safeFormationPoint(player.yaw, of.angle, of.r);
+          return Math.hypot(o.group.position.x - sp.x, o.group.position.z - sp.z) < 1.1;
         });
         assaultRallyT += dt;
         if(allReady) assaultReadyT += dt; else assaultReadyT = 0;
-        // 全部就位并稳定 0.8 秒后推进；若有人被地形卡住超过 4 秒也强制推进，避免卡死在集结点
         if((allReady && assaultReadyT > 0.8) || assaultRallyT > 5.0){
           assaultPhase = "push"; assaultReadyT = 0;
         }
       } else {
-        // 第二步：集合完毕，四名队友一起当前锋往前冲；苏晴也压到前方，但保持一点距离并会被近身后撤
-        if(a.role === "sniper"){
-          const fwd = formationOffset(player.yaw, 0, 4.6);
-          const side = formationOffset(player.yaw, -Math.PI/2, 1.4);
-          target.set(player.pos.x + fwd.x + side.x, 0, player.pos.z + fwd.z + side.z);
-          if(nearest) a.group.lookAt(nearest.group.position.x, 0, nearest.group.position.z);
-          else a.group.lookAt(player.pos.x, 0, player.pos.z);
-        } else if(nearest){
-          const to = nearest.group.position.clone().sub(a.group.position);
-          if(to.length() > 3) target.copy(nearest.group.position);
-          else target.copy(a.group.position);
-          a.group.lookAt(nearest.group.position.x, 0, nearest.group.position.z);
+        // 全队进攻第二步：老陈顶到最前，其余人主动找目标、掩体后/射程内火力支援
+        if(a.role === "tank"){
+          if(nearest && nd < 22){
+            if(nd > 2.5){
+              const ux = a.group.position.x - nearest.group.position.x;
+              const uz = a.group.position.z - nearest.group.position.z;
+              const dl = Math.hypot(ux, uz) || 1;
+              target.set(nearest.group.position.x + ux/dl*2.4, 0,
+                         nearest.group.position.z + uz/dl*2.4);
+            } else target.copy(a.group.position);
+          } else {
+            // 无视野内敌人：顶在玩家前方探路
+            const off = formationOffset(player.yaw, 0.2, 4.4);
+            target.set(player.pos.x + off.x, 0, player.pos.z + off.z);
+          }
+        } else if(a.role === "healer"){
+          // 阿琳不冲：跟住玩家后侧支援位，优先保证治疗和救援
+          setFormationTarget(target, player.yaw, { angle: -2.40, r: 3.0 });
         } else {
-          // 无敌人：朝玩家前方远处探路压上，按角色左右排开避免扎堆
-          const pf = ALLY_FORMATION[a.role] || { angle: 0 };
-          const fwd = formationOffset(player.yaw, 0, 5.0);
-          const side = formationOffset(player.yaw, pf.angle*0.5, 1.6);
-          target.set(player.pos.x + fwd.x + side.x, 0, player.pos.z + fwd.z + side.z);
-          a.group.lookAt(player.pos.x, 0, player.pos.z);
+          const enemy = fireTarget || nearest;
+          if(enemy){
+            const ed = Math.hypot(enemy.group.position.x - a.group.position.x,
+                                  enemy.group.position.z - a.group.position.z);
+            const want = a.role === "sniper" ? 10.5 : (a.role === "support" ? 8.5 : 6.5);
+            if(ed > want + 3.0){
+              // 距离太远：向敌人推进（导航绕障），进入有效射程
+              const ux = (enemy.group.position.x - a.group.position.x) / ed;
+              const uz = (enemy.group.position.z - a.group.position.z) / ed;
+              target.set(a.group.position.x + ux*4.0, 0, a.group.position.z + uz*4.0);
+            } else {
+              const cp = findCoverSpot(a, enemy);
+              if(cp){
+                target.set(cp.x, 0, cp.z);
+                guardMode = true;
+              } else {
+                const ux = a.group.position.x - enemy.group.position.x;
+                const uz = a.group.position.z - enemy.group.position.z;
+                const dl = Math.hypot(ux, uz) || 1;
+                if(ed > want + 0.8){
+                  target.set(enemy.group.position.x + ux/dl*want, 0,
+                             enemy.group.position.z + uz/dl*want);
+                }
+              }
+            }
+          } else {
+            // 视野内无敌人：跟随推进，保持前方扇形，不站桩
+            const pf = ASSAULT_FORMATION[a.role] || { angle: 0, r: 2.6 };
+            const off = formationOffset(player.yaw, pf.angle, pf.r + 0.8);
+            target.set(player.pos.x + off.x, 0, player.pos.z + off.z);
+          }
         }
       }
-    } else if(allyOrder === "idle"){
-      // 待命自由行动：苏晴后排架枪，老陈前顶，其余就近接战/游走
-      if(a.role === "sniper"){
-        const f = ALLY_FORMATION.sniper;
-        const off = formationOffset(player.yaw, f.angle, f.r);
-        target.set(player.pos.x + off.x, 0, player.pos.z + off.z);
-        if(nearest && nd < 26) a.group.lookAt(nearest.group.position.x, 0, nearest.group.position.z);
-        else a.group.lookAt(player.pos.x, 0, player.pos.z);
-      } else if(a.role === "tank"){
-        // 老陈主动顶前：有敌人就压上去，没敌人就站在玩家前方
-        if(nearest && nd < 14){
-          if(nd > 2.6) target.copy(nearest.group.position);
-          else target.copy(a.group.position);
-          a.group.lookAt(nearest.group.position.x, 0, nearest.group.position.z);
-        } else {
-          const off = formationOffset(player.yaw, 0, 3.4);
-          target.set(player.pos.x + off.x, 0, player.pos.z + off.z);
-          a.group.lookAt(player.pos.x, 0, player.pos.z);
+    } else if(allyOrder === "idle" && !rescueTarget){
+      // 取消指令：跟随玩家 + 自动迎敌（保持阵型跟随，不再随机乱走）
+      setFormationTarget(target, player.yaw, f);
+      if(nearest && nd < 15){
+        if(a.role === "tank" && nd > 2.6){
+          const ux = a.group.position.x - nearest.group.position.x;
+          const uz = a.group.position.z - nearest.group.position.z;
+          const dl = Math.hypot(ux, uz) || 1;
+          target.set(nearest.group.position.x + ux/dl*2.4, 0,
+                     nearest.group.position.z + uz/dl*2.4);
+        } else if(a.role === "leader" && nd < 9 && nd > 4.5){
+          const ux = nearest.group.position.x - a.group.position.x;
+          const uz = nearest.group.position.z - a.group.position.z;
+          const dl = Math.hypot(ux, uz) || 1;
+          const step = Math.min(2.4, dl - 4.2);
+          if(step > 0.2) target.set(a.group.position.x + ux/dl*step, 0, a.group.position.z + uz/dl*step);
         }
-      } else if(nearest && nd < 8){
-        if(nd > 3.5) target.copy(nearest.group.position);
-        else target.copy(a.group.position);
-        a.group.lookAt(nearest.group.position.x, 0, nearest.group.position.z);
-      } else {
-        a.roamT -= dt;
-        if(a.roamT <= 0 || a.roamPos.distanceTo(a.group.position) < 0.6){
-          const ang = Math.random()*Math.PI*2, rr = 1.5 + Math.random()*3.0;
-          a.roamPos.set(a.group.position.x + Math.cos(ang)*rr, 0, a.group.position.z + Math.sin(ang)*rr);
-          a.roamPos.x = Math.max(-WORLD+1, Math.min(WORLD-1, a.roamPos.x));
-          a.roamPos.z = Math.max(-WORLD+1, Math.min(WORLD-1, a.roamPos.z));
-          a.roamT = 4 + Math.random()*3;
-        }
-        target.copy(a.roamPos);
-        a.group.lookAt(a.roamPos.x, 0, a.roamPos.z);
       }
     } else {
-      // 跟随指令：按阵型围在玩家四周（正前方视锥留空），仅近身接战，不主动前压
-      const f = ALLY_FORMATION[a.role] || { angle: 0, r: 2.4 };
-      const off = formationOffset(player.yaw, f.angle, f.r);
-      target.set(player.pos.x + off.x, 0, player.pos.z + off.z);
-      if(nearest && nd < 3.2){
-        a.group.lookAt(nearest.group.position.x, 0, nearest.group.position.z);
-      } else {
-        a.group.lookAt(player.pos.x, 0, player.pos.z);
+      // 紧急集合 / 跟随：快速回到玩家四周环形护卫，正前方留空，不主动追击
+      setFormationTarget(target, player.yaw, f);
+    }
+
+    // 救援掩护：非施救者在救援点外圈设防，不挡施救路径
+    if(rescueFocus && !rescueTarget && !extractOpen){
+      const angMap = { leader:-0.85, tank:0.95, healer:-2.40, support:2.40, sniper:3.05 };
+      const rr = a.role === "tank" ? 2.2 : 3.1;
+      const ga = angMap[a.role] != null ? angMap[a.role] : 0;
+      const gx = rescueFocus.x + Math.sin(ga)*rr, gz = rescueFocus.z + Math.cos(ga)*rr;
+      if(!pointBlocked(gx, gz, 0.45) && Math.abs(gx) < WORLD-1.5 && Math.abs(gz) < WORLD-1.5){
+        target.set(gx, 0, gz);
+        guardMode = true;
       }
     }
 
-    // 苏晴：被近身（<5.4m）立即后撤，优先朝远离威胁且不撞障碍的方向拉开
-    if(a.role === "sniper" && nearest && !rescueTarget && nd < 5.4){
-      const dx = a.group.position.x - nearest.group.position.x;
-      const dz = a.group.position.z - nearest.group.position.z;
-      const d = Math.hypot(dx, dz) || 1;
-      const nx = dx/d, nz = dz/d;
-      let rx = Math.max(-WORLD+1, Math.min(WORLD-1, a.group.position.x + nx*4.4));
-      let rz = Math.max(-WORLD+1, Math.min(WORLD-1, a.group.position.z + nz*4.4));
-      if(pointBlocked(rx, rz, 0.5)){
-        const sx = Math.max(-WORLD+1, Math.min(WORLD-1, a.group.position.x - nz*3.4));
-        const sz = Math.max(-WORLD+1, Math.min(WORLD-1, a.group.position.z + nx*3.4));
-        const sx2 = Math.max(-WORLD+1, Math.min(WORLD-1, a.group.position.x + nz*3.4));
-        const sz2 = Math.max(-WORLD+1, Math.min(WORLD-1, a.group.position.z - nx*3.4));
-        if(!pointBlocked(sx, sz, 0.5)){ rx = sx; rz = sz; }
-        else if(!pointBlocked(sx2, sz2, 0.5)){ rx = sx2; rz = sz2; }
+    // 苏晴：被近身（<5.4m）进入后撤状态，拉开到约 7m 安全距离并保持（带滞回，避免在阈值附近来回抖）
+    if(a.role === "sniper" && !rescueTarget){
+      if(nearest && nd < 5.4) a._sniperRetreat = true;
+      if(!nearest || nd > 9.0) a._sniperRetreat = false;
+      if(a._sniperRetreat && nearest){
+        if(nd < 6.8){
+          const rp = findRetreatPoint(a, nearest, 7.2);
+          if(rp) target.set(rp.x, 0, rp.z);
+        } else {
+          target.copy(a.group.position);   // 已在安全距离内，原地架枪
+        }
+        guardMode = true;
       }
-      target.set(rx, 0, rz);
-      a.group.lookAt(nearest.group.position.x, 0, nearest.group.position.z);
+    }
+
+    // 清完波次（残余 0）/ 玩家到闸门互动时：停火集合，跟随玩家，提示去入口启动闸门
+    if((waveHold || atGate) && !rescueTarget && !rescueFocus && !extractOpen){
+      setFormationTarget(target, player.yaw, f);
+      guardMode = false;
     }
 
     // 清场后：所有能行动的 AI 队友主动走到撤离圈内，等玩家进来一起撤离
@@ -3757,7 +3992,6 @@ function updateAllies(dt){
         const rr = Math.min(sh0.radius * 0.55, 1.5);
         const sang = slotAngles[a.role] || 0;
         target.set(sh0.x + Math.cos(sang)*rr, 0, sh0.z + Math.sin(sang)*rr);
-        a.group.lookAt(sh0.x, 0, sh0.z);
       }
     }
 
@@ -3767,7 +4001,6 @@ function updateAllies(dt){
       const dR = a.group.position.distanceTo(rt.group.position);
       if(dR > 1.35) target.copy(rt.group.position);
       else target.copy(a.group.position);
-      a.group.lookAt(rt.group.position.x, 0, rt.group.position.z);
       if(dR <= MEDIC.rescueRange){
         if(a.rescueId !== rt.id){ a.rescueId = rt.id; a.rescueT = 0; }
         a.rescueT += dt;
@@ -3788,30 +4021,39 @@ function updateAllies(dt){
       if(wp.x !== target.x || wp.z !== target.z) target.set(wp.x, 0, wp.z);
     }
 
-    // 朝目标移动（避障绕行 + 队友避让；漫游慢走、回追稍快）
+    // 朝目标移动（避障绕行 + 队友避让；卡死 >2s 自动脱困传送到玩家附近）
     const dist = Math.hypot(target.x - a.group.position.x, target.z - a.group.position.z);
     if(dist > 0.4){
       let sp;
-      if(rescueTarget) sp = 4.2;
-      else if(allyOrder === "idle") sp = 2.2;
-      else if(allyOrder === "assault"){
-        if(assaultPhase === "rally") sp = distPlayer > 7 ? 4.2 : 3.4; // 集结归队
-        else sp = distPlayer > 14 ? 3.6 : 3.8;                     // 先锋前冲，掉队过远才补位
-      } else sp = 2.6;
+      if(rescueTarget) sp = 4.5;
+      else if(extractOpen) sp = 4.2;
+      else if(guardMode || rescueFocus) sp = 4.1;
+      else if(allyOrder === "assault" && assaultPhase === "push")
+        sp = a.role === "tank" ? 4.4 : (distPlayer > 14 ? 4.2 : 3.7);
+      else if(allyOrder === "assault") sp = distPlayer > 7 ? 4.5 : 3.6;
+      else if(waveHold || atGate) sp = 4.3;
+      else if(distPlayer > 4.5 || dist > 1.4) sp = 4.5;   // 紧急集合/跟随：快速回位
+      else sp = 2.9;
       const bx = a.group.position.x, bz = a.group.position.z;
       steerAvoid(a, target, dt, sp, 0.4);
-      // 寻路防卡死：目标尚远但几乎没挪动 → 触发短暂侧向绕出并清空旧导航路径
+      // 寻路防卡死：目标尚远但几乎没挪动 → 短暂侧向绕出；连续卡住超过 2 秒直接脱困
       const movedD = Math.hypot(a.group.position.x - bx, a.group.position.z - bz);
       if(movedD < sp*dt*0.3 && dist > 0.9){
         a._stuckT = (a._stuckT || 0) + dt;
+        a._stuckTotal = (a._stuckTotal || 0) + dt;
         if(a._stuckT > 0.35 && (a._unstickT || 0) <= 0){
           a._unstickT = 0.75;
           a._unstickDir = Math.random() < 0.5 ? 1 : -1;
           a._stuckT = 0.15;
           a._navPath = null; a._navGoal = null;
         }
+        if(a._stuckTotal >= 2.0){
+          if(teleportAllyNearPlayer(a)) a._stuckTotal = 0;
+          else a._stuckTotal = 1.2;
+        }
       } else {
         a._stuckT = 0;
+        a._stuckTotal = 0;
       }
       // 队友与玩家保持间距，避免贴到玩家身上穿模卡位
       const pdx = a.group.position.x-player.pos.x, pdz = a.group.position.z-player.pos.z;
@@ -3823,19 +4065,25 @@ function updateAllies(dt){
       a.group.position.x = Math.max(-WORLD+1, Math.min(WORLD-1, a.group.position.x));
       a.group.position.z = Math.max(-WORLD+1, Math.min(WORLD-1, a.group.position.z));
     } else {
-      a._stuckT = 0; a._unstickT = 0;
+      a._stuckT = 0; a._unstickT = 0; a._stuckTotal = 0;
     }
     a.group.position.y = 0;
 
-    // 医疗位：周期给血量比例最低的队友（包括秦野）回血 / 丢血包
+    // 朝向：优先对准射击目标/最近威胁
+    if(!rescueTarget){
+      if(lookTarget) a.group.lookAt(lookTarget.group.position.x, 0, lookTarget.group.position.z);
+      else a.group.lookAt(player.pos.x, 0, player.pos.z);
+    } else {
+      a.group.lookAt(rescueTarget.group.position.x, 0, rescueTarget.group.position.z);
+    }
+
+    // 医疗位：只对附近 5 米内血量比例最低的队友（包括玩家）回血
     if(a.role === "healer"){
       a.healCd -= dt;
       if(a.healCd <= 0){
         a.healCd = MEDIC.healInterval;
         let hurt = null, hurtRatio = MEDIC.healRatio;
-        // 只治疗阿琳附近的伤者（5 米内），远处的人要先靠近
         const inHealRange = p => Math.hypot(p.x - a.group.position.x, p.z - a.group.position.z) <= MEDIC.healRange;
-        // 玩家（当前操控角色）
         const pr = (player.down || player.dead) ? 1 : player.hp / (player.maxHp || 100);
         if(pr < hurtRatio && inHealRange(player.pos)){ hurtRatio = pr; hurt = player; }
         allies.forEach(o=>{
@@ -3857,44 +4105,18 @@ function updateAllies(dt){
       }
     }
 
-    // 自动射击：按角色伤害与射程；苏晴优先点杀特感，黑入 buff 期间冷却更快
-    // 正在执行救援任务的队友不能同时攻击
-    a.shootCd -= dt;
-    if(!rescueTarget && nearest && a.shootCd <= 0){
-      const range = a.role === "sniper" ? 26 : 16;
-      const candidates = zombies
-        .filter(z=>!z.dead && z.dying < 0 && z.group.position.distanceTo(a.group.position) < range)
-        .sort((p,q)=>{
-          if(a.role === "sniper"){
-            // 1) 喷吐者/拖拽者/扑跃者/静默者/巨怪等特感优先
-            const ps = (p.special || p.ability) ? 0 : 1;
-            const qs = (q.special || q.ability) ? 0 : 1;
-            if(ps !== qs) return ps - qs;
-            // 2) 已标记的特感优先
-            const pm = p.marked ? 0 : 1, qm = q.marked ? 0 : 1;
-            if(pm !== qm) return pm - qm;
-          }
-          return p.group.position.distanceTo(a.group.position) - q.group.position.distanceTo(a.group.position);
-        });
-      let fireTarget = null;
-      for(let ci=0; ci<candidates.length && ci<6; ci++){
-        const z = candidates[ci];
-        if(!bulletLineBlocked(a.group.position.x, a.group.position.z, z.group.position.x, z.group.position.z, 0.08, 1.45)){
-          fireTarget = z; break;
-        }
-      }
-      if(fireTarget){
-        const base = a.role === "sniper" ? 1.2 : a.role === "tank" ? 0.7 : a.role === "healer" ? 0.6 : 0.5;
-        a.shootCd = base * (hackBuff > 0 ? 0.8 : 1);
-        damageZombie(fireTarget, a.dmg, fireTarget.group.position);
-        Sound.allyShoot(a.group.position);
-        if(a.muzzleFlash){ a.muzzleFlash.visible = true; a.flashT = 0.06; }
-        spawnAllyTracer(
-          new THREE.Vector3(a.group.position.x, a.role === "sniper" ? 1.22 : 1.15, a.group.position.z),
-          fireTarget.group.position.clone().setY(a.role === "sniper" ? 1.35 : 1.2));
-      } else {
-        a.shootCd = 0.12;   // 全被挡住时降低重试频率
-      }
+    // 自动射击：按角色伤害与射程；黑入 buff 期间冷却更快；正在救援时不射击
+    if(fireTarget && !rescueTarget){
+      const base = a.role === "sniper" ? 1.2 : a.role === "tank" ? 0.7 : a.role === "healer" ? 0.6 : 0.5;
+      a.shootCd = base * (hackBuff > 0 ? 0.8 : 1);
+      damageZombie(fireTarget, a.dmg, fireTarget.group.position);
+      Sound.allyShoot(a.group.position);
+      if(a.muzzleFlash){ a.muzzleFlash.visible = true; a.flashT = 0.06; }
+      spawnAllyTracer(
+        new THREE.Vector3(a.group.position.x, a.role === "sniper" ? 1.22 : 1.15, a.group.position.z),
+        fireTarget.group.position.clone().setY(a.role === "sniper" ? 1.35 : 1.2));
+    } else if(a.shootCd <= 0){
+      a.shootCd = 0.12;   // 无目标/被遮挡时稍后重试，避免每帧重复排序
     }
   });
 
@@ -3965,6 +4187,7 @@ function hurtPlayer(d, silent){
 }
 function hurtAlly(a, d){
   if(!a || allyOut(a)) return;
+  if(a.role === "tank") d *= 0.82;   // 老陈护甲减伤（AI 队友同样生效）
   a.hp -= d;
   if(a.hp <= 0) setAllyDown(a);
 }
@@ -4000,24 +4223,36 @@ function updateWaves(dt){
     waveCleared = false;
   } else if(zombies.length === 0){
     const ch = curChapter();
-    if(ch && wave >= ch.wavesToClear){
-      // 已挺过本章要求波次：等待玩家抵达安全屋
-      notice.style.opacity = 0;
-    } else {
-      if(!waveCleared){
-        // 单波肃清：安全门绿光提示，小凯黑入加快全队冷却
-        waveCleared = true;
-        const hasHacker = player.role === "support" || allies.some(a=>a.role === "support" && !allyOut(a));
-        hackBuff = hasHacker ? 3 : 0;
-        safeDoor.open = true;
+    if(!waveCleared){
+      // 残余 0：波次肃清 → 安全门/应急闸门可黑入、全队冷却加快
+      waveCleared = true;
+      const hasHacker = player.role === "support" || allies.some(a=>a.role === "support" && !allyOut(a));
+      hackBuff = hasHacker ? 3 : 0;
+      safeDoor.open = true;
+      const finalClear = !!(ch && wave >= ch.wavesToClear);
+      const objNow = currentMap && currentMap.objective;
+      if(finalClear){
+        notice.textContent = "第 " + wave + " 波已肃清 · 前往" + (objNow ? objNow.label : "撤离点") +
+          (hasHacker ? " · 小凯已黑入安全门" : "");
+      } else {
         notice.textContent = "第 " + wave + " 波已肃清" + (hasHacker ? " · 小凯黑入安全门" : "");
-        notice.style.opacity = 1;
-        Sound.waveClear();
-        Sound.doorOpen();
-        if(hasHacker){
-          showMedNotice("小凯：安全门已黑入，全队冷却加快！", "good");
-        }
       }
+      notice.style.opacity = 1;
+      if(notice._clearAt) clearTimeout(notice._clearAt);
+      notice._clearAt = setTimeout(()=>{ notice.style.opacity = 0; notice._clearAt = 0; }, 3200);
+      Sound.waveClear();
+      Sound.doorOpen();
+      if(hasHacker){
+        showMedNotice("小凯：安全门已黑入，全队冷却加快！", "good");
+      }
+      if(finalClear){
+        const hintTxt = (objNow && objNow.hint) ? objNow.hint : "残余清零 · 集合后前往撤离点";
+        showMedNotice(hintTxt, "good");
+      }
+    }
+    if(ch && wave >= ch.wavesToClear){
+      // 已挺过本章要求波次：停火集合跟随玩家，等待玩家前往闸门/撤离圈
+    } else {
       betweenWaves += dt;
       if(betweenWaves > 5){ startWave(wave+1); }
     }
@@ -4518,6 +4753,11 @@ function bindTouch(){
   $("orderFollow").addEventListener("touchstart", e=>{ e.preventDefault(); onPickOrder("follow"); }, {passive:false});
   $("orderAssault").addEventListener("touchstart", e=>{ e.preventDefault(); onPickOrder("assault"); }, {passive:false});
   $("orderCancel").addEventListener("touchstart", e=>{ e.preventDefault(); clearOrder(); }, {passive:false});
+  // 桌面鼠标点击同样可用（触屏已 preventDefault，不会重复触发）
+  $("btnOrder").addEventListener("click", e=>{ e.preventDefault(); $("orderMenu").classList.toggle("open"); });
+  $("orderFollow").addEventListener("click", e=>{ e.preventDefault(); onPickOrder("follow"); });
+  $("orderAssault").addEventListener("click", e=>{ e.preventDefault(); onPickOrder("assault"); });
+  $("orderCancel").addEventListener("click", e=>{ e.preventDefault(); clearOrder(); });
 }
 
 // ---------- 结束 ----------
@@ -4684,6 +4924,12 @@ window.__L4D_TEST__ = {
   get downCount(){ return downCount; },
   get spawnQueue(){ return spawnQueue; },
   get sniperMarksLeft(){ return sniperMarksLeft; },
+  get waveCleared(){ return waveCleared; },
+  get allyDebug(){ return allies.map(a=>({ name:a.name, role:a.role,
+    x:+a.group.position.x.toFixed(2), z:+a.group.position.z.toFixed(2),
+    rescueId:a.rescueId, rescueT:+(a.rescueT||0).toFixed(2),
+    stuck:+(a._stuckTotal||0).toFixed(2), medkits:a.medkits, reviveCd:+(a.reviveCd||0).toFixed(1) })); },
+  teleportAllyNearPlayer, friendlyLineBlocked, findCoverSpot,
   pickSpawnPos, playerShotDamage, announceObjective, settings,
   get dpr(){ return renderer ? renderer.getPixelRatio() : null; },
   get shadows(){ return renderer ? renderer.shadowMap.enabled : null; }
