@@ -2079,7 +2079,7 @@ function resetChapterState(){
     a.hp = a.hpMax; a.down = false; a.dead = false; a.state = "normal";
     a.downT = 0; a.rescueT = 0; a.rescueId = null;
     a.healCd = 0; a.reviveCd = 0;
-    a._stuckT = 0; a._stuckTotal = 0; a._unstickT = 0; a._unstickDir = 1; a._navPath = null; a._coverSpot = null; a._coverEnemy = null; a._coverT = 0; a._sniperRetreat = false;
+    a._stuckT = 0; a._stuckTotal = 0; a._unstickT = 0; a._unstickDir = 1; a._navPath = null; a._coverSpot = null; a._coverEnemy = null; a._coverT = 0; a._sniperRetreat = false; a._holdX = null; a._holdZ = null;
     a.medkits = a.role === "healer" ? MEDIC.startKits : 0;
     a.group.rotation.z = 0; a.group.position.y = 0;
     const off = (homeOff[a.role] || new THREE.Vector3(0, 0, 0.4)).clone().applyAxisAngle(UP, player.yaw);
@@ -2159,6 +2159,7 @@ function checkSafehouse(){
   // 清场后队友自动集合跟随，一起往撤离圈走
   if(cleared && allyOrder !== "follow"){
     allyOrder = "follow";
+    allies.forEach(a=>{ a._holdX = null; a._holdZ = null; });
     const fEl = $("orderFollow"), aEl = $("orderAssault"), boEl = $("btnOrder"), mEl = $("orderMenu");
     if(fEl) fEl.classList.add("on");
     if(aEl) aEl.classList.remove("on");
@@ -2621,8 +2622,9 @@ function buildAlly(cfg){
     roamPos: new THREE.Vector3(), roamT: 0,
     // 寻路防卡：卡住后短暂沿侧向绕出，超过 2 秒直接脱困归队
     _stuckT: 0, _stuckTotal: 0, _unstickT: 0, _unstickDir: 1,
-    // 掩体支援点缓存 / 苏晴后撤滞回
-    _coverSpot: null, _coverEnemy: null, _coverT: 0, _sniperRetreat: false
+    // 掩体支援点缓存 / 苏晴后撤滞回 / 取消指令后的原地驻守点
+    _coverSpot: null, _coverEnemy: null, _coverT: 0, _sniperRetreat: false,
+    _holdX: null, _holdZ: null
   };
   g.position.copy(cfg.offset.clone().applyAxisAngle(UP, player.yaw));
   g.userData.ally = a;
@@ -2899,6 +2901,7 @@ function showOrderToast(text){
 }
 function setOrder(order){
   allyOrder = order;
+  allies.forEach(a=>{ a._holdX = null; a._holdZ = null; });
   if(order === "assault"){ assaultPhase = "rally"; assaultRallyT = 0; assaultReadyT = 0; }
   else { assaultPhase = "rally"; assaultRallyT = 0; assaultReadyT = 0; }
   const f = $("orderFollow"), a = $("orderAssault");
@@ -2909,15 +2912,22 @@ function setOrder(order){
   Sound.uiClick();
   showOrderToast(order === "assault" ? "全队进攻：老陈前压，其余人掩体后火力支援！" : "紧急集合：停止追击，回到我身边环形护卫！");
 }
-// 取消编队：恢复跟随玩家并自动迎敌（不再随机游走/站桩）
+// 取消编队：队友原地驻守（不再跟着玩家跑），仍会自动迎敌、救援与清波后撤离
 function clearOrder(){
-  allyOrder = "idle";
+  allyOrder = "hold";
+  // 记录每名队友此刻的驻守点（落在障碍上的点位交给 AI 侧用当前位置兜底）
+  allies.forEach(a=>{
+    if(!allyOut(a)){
+      a._holdX = a.group.position.x;
+      a._holdZ = a.group.position.z;
+    } else { a._holdX = null; a._holdZ = null; }
+  });
   const f = $("orderFollow"), a = $("orderAssault");
   if(f) f.classList.remove("on"); if(a) a.classList.remove("on");
   const bo = $("btnOrder"); if(bo) bo.textContent = "指令";
   const menu = $("orderMenu"); if(menu) menu.classList.remove("open");
   Sound.uiClick();
-  showOrderToast("已取消指令：恢复跟随玩家并自动迎敌");
+  showOrderToast("已取消指令：队友原地驻守，自动迎敌");
 }
 // 再点一次当前生效的同条指令即取消（toggle）
 function onPickOrder(order){
@@ -3871,7 +3881,7 @@ function updateAllies(dt){
     setFormationTarget(target, player.yaw, f);
     let guardMode = false;
 
-    if(player.coverT > 0 && !rescueTarget){
+    if(player.coverT > 0 && !rescueTarget && allyOrder !== "hold"){
       // 玩家受击：按角色方位分流靠拢身侧掩护
       setFormationTarget(target, player.yaw, { angle: f.angle, r: 1.3 });
     } else if(allyOrder === "assault" && !rescueTarget){
@@ -3929,8 +3939,31 @@ function updateAllies(dt){
           }
         }
       }
+    } else if(allyOrder === "hold" && !rescueTarget){
+      // 取消指令：原地驻守（不跟玩家走），仅在附近有敌人时有限度前压/迎敌
+      let hx = a._holdX, hz = a._holdZ;
+      if(hx == null || hz == null || pointBlocked(hx, hz, 0.5)){
+        hx = a.group.position.x; hz = a.group.position.z;
+        a._holdX = hx; a._holdZ = hz;
+      }
+      target.set(hx, 0, hz);
+      if(nearest && nd < 15){
+        if(a.role === "tank" && nd > 2.6){
+          const ux = a.group.position.x - nearest.group.position.x;
+          const uz = a.group.position.z - nearest.group.position.z;
+          const dl = Math.hypot(ux, uz) || 1;
+          target.set(nearest.group.position.x + ux/dl*2.4, 0,
+                     nearest.group.position.z + uz/dl*2.4);
+        } else if(a.role === "leader" && nd < 9 && nd > 4.5){
+          const ux = nearest.group.position.x - a.group.position.x;
+          const uz = nearest.group.position.z - a.group.position.z;
+          const dl = Math.hypot(ux, uz) || 1;
+          const step = Math.min(2.4, dl - 4.2);
+          if(step > 0.2) target.set(a.group.position.x + ux/dl*step, 0, a.group.position.z + uz/dl*step);
+        }
+      }
     } else if(allyOrder === "idle" && !rescueTarget){
-      // 取消指令：跟随玩家 + 自动迎敌（保持阵型跟随，不再随机乱走）
+      // 开局/无指令：跟随玩家 + 自动迎敌（保持阵型跟随，不再随机乱走）
       setFormationTarget(target, player.yaw, f);
       if(nearest && nd < 15){
         if(a.role === "tank" && nd > 2.6){
