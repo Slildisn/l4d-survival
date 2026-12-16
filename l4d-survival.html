@@ -1650,6 +1650,7 @@ function steerAvoid(a, target, dt, sp, radius){
   const dist = Math.hypot(dx, dz);
   if(dist <= 0.4) return dist;
   dx /= dist; dz /= dist;
+  const tgx = dx, tgz = dz; // 目标方向，用于选择绕行玩家的方向
   // 队友避让斥力（接近目标时减弱，避免妨碍救援读条就位）
   const avail = Math.min(1, Math.max(0.15, dist/2.2));
   for(const o of allies){
@@ -1659,6 +1660,29 @@ function steerAvoid(a, target, dt, sp, radius){
     if(od > 0.01 && od < 1.55){
       const w = (1.55 - od)/1.55 * 0.75 * avail;
       dx += ox/od * w; dz += oz/od * w;
+    }
+  }
+  // 玩家避让：玩家挡在前进路线前方时按切线绕行，紧贴时去掉朝玩家方向的分量，
+  // 避免队友（尤其是从背后绕到前方的苏晴）贴着 1m 间距限制原地打转。
+  if(!a.rescueId){
+    const tx = player.pos.x - pos.x, tz = player.pos.z - pos.z;
+    const pdist = Math.hypot(tx, tz);
+    if(pdist > 0.01 && pdist < 2.6){
+      const lx = -tz/pdist, lz = tx/pdist;       // 绕行切线
+      const sgn = (lx*tgx + lz*tgz) >= 0 ? 1 : -1;
+      const along = tx*tgx + tz*tgz;
+      if(along > 0){
+        const near = Math.max(0, 1 - pdist/2.6);
+        dx += sgn*lx*near*1.5; dz += sgn*lz*near*1.5;
+      }
+      if(pdist < 1.5){
+        const nx = -tx/pdist, nz = -tz/pdist;    // 背离玩家的方向
+        const inw = dx*nx + dz*nz;
+        if(inw < 0){
+          dx -= nx*inw; dz -= nz*inw;
+          if(Math.hypot(dx, dz) < 0.2){ dx = sgn*lx; dz = sgn*lz; }
+        }
+      }
     }
   }
   const nrm = Math.hypot(dx, dz) || 1;
@@ -1716,6 +1740,7 @@ let hackBuff = 0;      // 小凯黑入：全队射击冷却加快的剩余秒数
 let allyOrder = "idle";    // 队友指令：follow 集合 / assault 进攻 / idle 待命（开局默认无指令）
 let assaultPhase = "rally"; // 进攻阶段：rally 先集合归队 / push 全队一起推进
 let assaultRallyT = 0;      // 全队就位持续时间（秒）
+let assaultReadyT = 0;      // 四名队友全部到达前方集结点后的持续稳定时间
 let waveRevives = 0;        // 本波复活阵亡队友总次数（每波重置）
 let sniperMarksLeft = 0;    // 苏晴本波可标记特感次数（波次开始刷新）
 let sniperMarkToastShown = false;
@@ -2062,7 +2087,7 @@ function resetChapterState(){
     resolveCover(a.group.position, 0.5);
   });
   allyOrder = "idle";   // 开局默认不开启紧急集合，队友自由行动，等玩家下令
-  assaultPhase = "rally"; assaultRallyT = 0;
+  assaultPhase = "rally"; assaultRallyT = 0; assaultReadyT = 0;
   const fEl = $("orderFollow"), aEl = $("orderAssault"), boEl = $("btnOrder"), mEl = $("orderMenu");
   if(fEl) fEl.classList.remove("on"); if(aEl) aEl.classList.remove("on");
   if(boEl) boEl.textContent = "指令"; if(mEl) mEl.classList.remove("open");
@@ -2872,7 +2897,7 @@ function showOrderToast(text){
 }
 function setOrder(order){
   allyOrder = order;
-  if(order === "assault"){ assaultPhase = "rally"; assaultRallyT = 0; }
+  if(order === "assault"){ assaultPhase = "rally"; assaultRallyT = 0; assaultReadyT = 0; }
   const f = $("orderFollow"), a = $("orderAssault");
   if(f) f.classList.toggle("on", order === "follow");
   if(a) a.classList.toggle("on", order === "assault");
@@ -3262,6 +3287,14 @@ const ALLY_FORMATION = {
   support: { angle:  2.40,        r: 3.0 },  // 右后
   sniper:  { angle:  3.05,        r: 3.7 }   // 后排狙击位（偏右后安全距离）
 };
+// “全队进攻”集结阵型：四人全部压在玩家正前方视野内的扇形区，避免苏晴留在背后只看到三个人。
+const ASSAULT_FORMATION = {
+  leader:  { angle: -0.55, r: 2.4 },
+  tank:    { angle:  0.18, r: 2.1 },
+  healer:  { angle: -0.70, r: 2.9 },
+  support: { angle:  0.68, r: 2.9 },
+  sniper:  { angle: -0.30, r: 3.5 }
+};
 function allyOut(a){ return !!(a && (a.down || a.dead)); }
 
 // ---------- 医疗与救援系统 ----------
@@ -3607,26 +3640,32 @@ function updateAllies(dt){
       a.group.lookAt(player.pos.x, 0, player.pos.z);
     } else if(allyOrder === "assault"){
       if(assaultPhase === "rally"){
-        // 第一步：先集合到玩家四周阵型，等三人就位再一起进攻
-        const f = ALLY_FORMATION[a.role] || { angle: 0, r: 2.4 };
+        // 第一步：先集合到玩家前方扇形阵型，四名队友全部就位再一起进攻
+        const f = ASSAULT_FORMATION[a.role] || { angle: 0, r: 2.4 };
         const off = formationOffset(player.yaw, f.angle, f.r);
         target.set(player.pos.x + off.x, 0, player.pos.z + off.z);
         a.group.lookAt(player.pos.x, 0, player.pos.z);
-        // 就位判定按各自阵型半径（f.r）+ 容差，不能用写死的 2.6：
-        // healer/support 站位是 3.0m，用 2.6 会永远判不到位，导致卡在 rally 不进攻。
+        // 就位判定：每人必须真正走到自己前方的集结点附近（不能只判断离玩家近，
+        // 否则五人在出生点本来就都离玩家很近，会直接跳过集合）。
         const allReady = allies.every(o=>{
           if(allyOut(o) || o.rescueId) return true;
-          const of = ALLY_FORMATION[o.role] || { r: 2.4 };
-          return o.group.position.distanceTo(player.pos) < of.r + 0.6;
+          const of = ASSAULT_FORMATION[o.role] || { angle: 0, r: 2.4 };
+          const slot = formationOffset(player.yaw, of.angle, of.r);
+          const sx = player.pos.x + slot.x, sz = player.pos.z + slot.z;
+          return Math.hypot(o.group.position.x - sx, o.group.position.z - sz) < 1.1;
         });
-        if(allReady){ assaultRallyT += dt; if(assaultRallyT > 1.0) assaultPhase = "push"; }
-        else assaultRallyT = 0;
+        assaultRallyT += dt;
+        if(allReady) assaultReadyT += dt; else assaultReadyT = 0;
+        // 全部就位并稳定 0.8 秒后推进；若有人被地形卡住超过 4 秒也强制推进，避免卡死在集结点
+        if((allReady && assaultReadyT > 0.8) || assaultRallyT > 5.0){
+          assaultPhase = "push"; assaultReadyT = 0;
+        }
       } else {
-        // 第二步：集合完毕，队友当先锋往前冲；苏晴留在后排远程跟进，玩家殿后
+        // 第二步：集合完毕，四名队友一起当前锋往前冲；苏晴也压到前方，但保持一点距离并会被近身后撤
         if(a.role === "sniper"){
-          const f = ALLY_FORMATION.sniper;
-          const off = formationOffset(player.yaw, f.angle, f.r);
-          target.set(player.pos.x + off.x, 0, player.pos.z + off.z);
+          const fwd = formationOffset(player.yaw, 0, 4.6);
+          const side = formationOffset(player.yaw, -Math.PI/2, 1.4);
+          target.set(player.pos.x + fwd.x + side.x, 0, player.pos.z + fwd.z + side.z);
           if(nearest) a.group.lookAt(nearest.group.position.x, 0, nearest.group.position.z);
           else a.group.lookAt(player.pos.x, 0, player.pos.z);
         } else if(nearest){
