@@ -2573,7 +2573,10 @@ function buildZombie(type){
     g.traverse(o=>{ if(o.isMesh){ o.userData.baseMat = o.material; } });
   }
 
-  const hpMax = Math.round((30 + wave*4) * type.hpMul);
+  // 普通丧尸固定 32 HP：玩家非狙击角色（17~25 伤）两枪可击杀，苏晴一枪。
+  // 迅捷/壮汉/重装等特殊体型与特感保持随波次增长，保留难度曲线。
+  const isPlain = !type.ability && Math.abs(type.hpMul - 1) < 1e-6;
+  const hpMax = isPlain ? 32 : Math.round((30 + wave*4) * type.hpMul);
   let markMesh = null;
   if(type.ability){
     // 苏晴标记：特感头顶的红色菱形标记（不参与射线命中）
