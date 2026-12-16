@@ -2156,8 +2156,8 @@ function checkSafehouse(){
   const cleared = wave >= ch.wavesToClear && zombies.length===0 && spawnQueue===0 && objectiveDone;
   safeDoor.open = cleared || !!safeDoor.hacked;
   if(extractOpen !== cleared) setExtractVisual(cleared);
-  // 清场后队友自动集合跟随，一起往撤离圈走
-  if(cleared && allyOrder !== "follow"){
+  // 清场后队友自动集合跟随，一起往撤离圈走（玩家手动“取消指令”驻守时不覆盖）
+  if(cleared && allyOrder !== "follow" && allyOrder !== "hold"){
     allyOrder = "follow";
     allies.forEach(a=>{ a._holdX = null; a._holdZ = null; });
     const fEl = $("orderFollow"), aEl = $("orderAssault"), boEl = $("btnOrder"), mEl = $("orderMenu");
@@ -4014,14 +4014,14 @@ function updateAllies(dt){
       }
     }
 
-    // 清完波次（残余 0）/ 玩家到闸门互动时：停火集合，跟随玩家，提示去入口启动闸门
-    if((waveHold || atGate) && !rescueTarget && !rescueFocus && !extractOpen){
+    // 清完波次（残余 0）/ 玩家到闸门互动时：停火集合，跟随玩家，提示去入口启动闸门（驻守指令优先）
+    if((waveHold || atGate) && !rescueTarget && !rescueFocus && !extractOpen && allyOrder !== "hold"){
       setFormationTarget(target, player.yaw, f);
       guardMode = false;
     }
 
-    // 清场后：所有能行动的 AI 队友主动走到撤离圈内，等玩家进来一起撤离
-    if(extractOpen && !rescueTarget){
+    // 清场后：所有能行动的 AI 队友主动走到撤离圈内，等玩家进来一起撤离（驻守指令优先）
+    if(extractOpen && !rescueTarget && allyOrder !== "hold"){
       const ch0 = curChapter(), sh0 = ch0 && ch0.safehouse;
       if(sh0){
         const slotAngles = { leader: 0, healer: Math.PI/2, tank: Math.PI, support: -Math.PI/2, sniper: Math.PI*0.75 };
