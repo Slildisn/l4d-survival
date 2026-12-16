@@ -2251,7 +2251,9 @@ function showCampaignEnd(win){
   Sound.stopBgm();
   if(win) Sound.victory(); else Sound.defeat();
   const ch = curChapter();
-  const alive = allies.filter(a=>!allyOut(a)).length;
+  // 存活队员 = 仍能行动的 AI 队友 + 玩家本人（全队 5 人）
+  const alive = allies.filter(a=>!allyOut(a)).length + ((player.down || player.dead) ? 0 : 1);
+  const squadTotal = allies.length + 1;
   if(win){
     Campaign.save.cleared[Campaign.chapter] = true;
     Campaign.save.unlocked = Math.max(Campaign.save.unlocked,
@@ -2261,7 +2263,7 @@ function showCampaignEnd(win){
   const elapsed = chapterStart ? performance.now()/1000 - chapterStart : 0;
   $("endTitle").textContent = win ? ch.name + " · 完成" : "你倒下了";
   $("endStats").innerHTML =
-    `<span>存活队友 <b>${alive}/${allies.length}</b></span>` +
+    `<span>存活队员 <b>${alive}/${squadTotal}</b></span>` +
     `<span>击杀 <b>${kills}</b></span>` +
     `<span>特感击杀 <b>${specialKills}</b></span>` +
     `<span>倒地 <b>${downCount}</b> · 救援 <b>${rescueCount}</b></span>` +
