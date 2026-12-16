@@ -1737,7 +1737,8 @@ let waveCleared = false;   // 当前波次是否已肃清（用于绿光提示�
 const ammo = { mag: 30, magSize: 30, reloading: false, reloadLeft: 0, lastShot: 0, fireRate: 0.16 };
 let fireHeld = false;   // 射击键是否按住（长按连发）
 let hackBuff = 0;      // 小凯黑入：全队射击冷却加快的剩余秒数
-let allyOrder = "idle";    // 队友指令：follow 集合 / assault 进攻 / idle 待命（开局默认无指令）
+let allyOrder = "hold";    // 队友指令：follow 集合 / assault 进攻 / hold 原地驻守（开局默认驻守，不跟随玩家）
+let holdByUser = false;    // 玩家是否主动点了“取消指令”进入驻守；主动驻守清场后不自动归队，避免覆盖玩家意图
 let assaultPhase = "rally"; // 进攻阶段：rally 先集合归队 / push 全队一起推进
 let assaultRallyT = 0;      // 全队就位持续时间（秒）
 let assaultReadyT = 0;      // 四名队友全部到达前方集结点后的持续稳定时间
@@ -2085,8 +2086,11 @@ function resetChapterState(){
     const off = (homeOff[a.role] || new THREE.Vector3(0, 0, 0.4)).clone().applyAxisAngle(UP, player.yaw);
     a.group.position.set(player.pos.x + off.x, 0, player.pos.z + off.z);
     resolveCover(a.group.position, 0.5);
+    // 开局即以出生点为驻守点：开场队友原地待命，不自动跟随玩家
+    a._holdX = a.group.position.x; a._holdZ = a.group.position.z;
   });
-  allyOrder = "idle";   // 开局默认不开启紧急集合，队友自由行动，等玩家下令
+  allyOrder = "hold";   // 开局默认原地驻守（非玩家主动），玩家按 Q 集合 / E 进攻时才跟随或前压
+  holdByUser = false;
   assaultPhase = "rally"; assaultRallyT = 0; assaultReadyT = 0;
   const fEl = $("orderFollow"), aEl = $("orderAssault"), boEl = $("btnOrder"), mEl = $("orderMenu");
   if(fEl) fEl.classList.remove("on"); if(aEl) aEl.classList.remove("on");
@@ -2156,9 +2160,13 @@ function checkSafehouse(){
   const cleared = wave >= ch.wavesToClear && zombies.length===0 && spawnQueue===0 && objectiveDone;
   safeDoor.open = cleared || !!safeDoor.hacked;
   if(extractOpen !== cleared) setExtractVisual(cleared);
-  // 清场后队友自动集合跟随，一起往撤离圈走（玩家手动“取消指令”驻守时不覆盖）
-  if(cleared && allyOrder !== "follow" && allyOrder !== "hold"){
+  // 清场后队友自动集合跟随，一起往撤离圈走。
+  // 玩家手动“取消指令”驻守（holdByUser）时不覆盖；开场默认驻守（非玩家主动）则归队，避免全队卡在原地无法撤离。
+  if(cleared && (allyOrder !== "hold" || !holdByUser)){
+    const wasHold = allyOrder === "hold";
     allyOrder = "follow";
+    holdByUser = false;
+    if(wasHold) showOrderToast("残余已清空：全队归队，前往撤离点");
     allies.forEach(a=>{ a._holdX = null; a._holdZ = null; });
     const fEl = $("orderFollow"), aEl = $("orderAssault"), boEl = $("btnOrder"), mEl = $("orderMenu");
     if(fEl) fEl.classList.add("on");
@@ -2903,6 +2911,7 @@ function showOrderToast(text){
 }
 function setOrder(order){
   allyOrder = order;
+  holdByUser = false;
   allies.forEach(a=>{ a._holdX = null; a._holdZ = null; });
   if(order === "assault"){ assaultPhase = "rally"; assaultRallyT = 0; assaultReadyT = 0; }
   else { assaultPhase = "rally"; assaultRallyT = 0; assaultReadyT = 0; }
@@ -2917,6 +2926,7 @@ function setOrder(order){
 // 取消编队：队友原地驻守（不再跟着玩家跑），仍会自动迎敌、救援与清波后撤离
 function clearOrder(){
   allyOrder = "hold";
+  holdByUser = true;
   // 记录每名队友此刻的驻守点（落在障碍上的点位交给 AI 侧用当前位置兜底）
   allies.forEach(a=>{
     if(!allyOut(a)){
@@ -4952,6 +4962,7 @@ window.__L4D_TEST__ = {
   playerShoot, ammo,
   startWave, startChapter,
   get allyOrder(){ return allyOrder; },
+  get holdByUser(){ return holdByUser; },
   get assaultPhase(){ return assaultPhase; },
   get assaultRallyT(){ return assaultRallyT; },
   get extractOpen(){ return extractOpen; },
