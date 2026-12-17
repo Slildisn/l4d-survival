@@ -212,18 +212,18 @@
   #btnFire{ left:calc(env(safe-area-inset-left,0px) + 22px);
     top:calc(env(safe-area-inset-top,0px) + 20px); width:92px; height:92px; font-size:17px;
     border-color:rgba(255,215,106,.9); background:rgba(120,30,30,.5); }
-  /* 右侧功能键：手电/跳跃贴右，装填偏左错开，Z 字布局互不遮挡 */
-  #btnReload{ right:calc(env(safe-area-inset-right,0px) + 92px);
-    bottom:calc(env(safe-area-inset-bottom,0px) + 92px); width:56px; height:56px; font-size:13px; }
-  #btnFlash{ right:calc(env(safe-area-inset-right,0px) + 22px);
-    bottom:calc(env(safe-area-inset-bottom,0px) + 164px); width:56px; height:56px; font-size:13px; }
-  #btnJump{ right:calc(env(safe-area-inset-right,0px) + 22px);
-    bottom:calc(env(safe-area-inset-bottom,0px) + 20px); width:60px; height:60px; font-size:13px; }
-  #btnOrder{ right:calc(env(safe-area-inset-right,0px) + 92px);
-    bottom:calc(env(safe-area-inset-bottom,0px) + 150px); width:56px; height:56px; font-size:13px; }
-  /* 指令弹出菜单：跟随 / 进攻 */
-  #orderMenu{ position:absolute; right:calc(env(safe-area-inset-right,0px) + 92px);
-    bottom:calc(env(safe-area-inset-bottom,0px) + 214px); display:none; flex-direction:column; gap:6px;
+  /* 右侧功能键：2×2 整齐网格并整体上移，避开底部手势条与屏幕边缘 */
+  #btnOrder{ right:calc(env(safe-area-inset-right,0px) + 90px);
+    bottom:calc(env(safe-area-inset-bottom,0px) + 124px); width:56px; height:56px; font-size:13px; }
+  #btnFlash{ right:calc(env(safe-area-inset-right,0px) + 24px);
+    bottom:calc(env(safe-area-inset-bottom,0px) + 124px); width:56px; height:56px; font-size:13px; }
+  #btnReload{ right:calc(env(safe-area-inset-right,0px) + 90px);
+    bottom:calc(env(safe-area-inset-bottom,0px) + 58px); width:56px; height:56px; font-size:13px; }
+  #btnJump{ right:calc(env(safe-area-inset-right,0px) + 24px);
+    bottom:calc(env(safe-area-inset-bottom,0px) + 58px); width:56px; height:56px; font-size:13px; }
+  /* 指令弹出菜单：网格上方展开 */
+  #orderMenu{ position:absolute; right:calc(env(safe-area-inset-right,0px) + 90px);
+    bottom:calc(env(safe-area-inset-bottom,0px) + 190px); display:none; flex-direction:column; gap:6px;
     min-width:128px; background:rgba(10,12,20,.86); border:1px solid rgba(120,132,170,.4);
     border-radius:10px; padding:8px; z-index:16; }
   #orderMenu.open{ display:flex; }
@@ -257,13 +257,20 @@
     #top{ top:calc(env(safe-area-inset-top,0px) + 14px); font-size:13px; line-height:1.3; padding:5px 10px; }
     #ammo{ margin-top:2px; padding-top:2px; font-size:15px; }
     #ammo b{ font-size:20px; }
-    #btnJump{ right:calc(env(safe-area-inset-right,0px) + 22px); bottom:calc(env(safe-area-inset-bottom,0px) + 14px); width:50px; height:50px; }
-    #btnReload{ right:calc(env(safe-area-inset-right,0px) + 100px); bottom:calc(env(safe-area-inset-bottom,0px) + 44px); width:50px; height:50px; }
-    #btnFlash{ right:calc(env(safe-area-inset-right,0px) + 22px); bottom:calc(env(safe-area-inset-bottom,0px) + 72px); width:50px; height:50px; }
-    #btnOrder{ right:calc(env(safe-area-inset-right,0px) + 100px); bottom:calc(env(safe-area-inset-bottom,0px) + 110px); width:50px; height:50px; }
-    #orderMenu{ right:calc(env(safe-area-inset-right,0px) + 100px); bottom:calc(env(safe-area-inset-bottom,0px) + 140px); min-width:116px; }
-    #muteBtn{ top:calc(env(safe-area-inset-top,0px) + 114px); width:34px; height:34px; font-size:14px; }
-    #pauseBtn{ top:calc(env(safe-area-inset-top,0px) + 114px); width:34px; height:34px; font-size:13px; right:calc(env(safe-area-inset-right,0px) + 58px); }
+    #btnOrder{ right:calc(env(safe-area-inset-right,0px) + 84px); bottom:calc(env(safe-area-inset-bottom,0px) + 106px); width:50px; height:50px; }
+    #btnFlash{ right:calc(env(safe-area-inset-right,0px) + 24px); bottom:calc(env(safe-area-inset-bottom,0px) + 106px); width:50px; height:50px; }
+    #btnReload{ right:calc(env(safe-area-inset-right,0px) + 84px); bottom:calc(env(safe-area-inset-bottom,0px) + 48px); width:50px; height:50px; }
+    #btnJump{ right:calc(env(safe-area-inset-right,0px) + 24px); bottom:calc(env(safe-area-inset-bottom,0px) + 48px); width:50px; height:50px; }
+    #orderMenu{ right:calc(env(safe-area-inset-right,0px) + 24px); bottom:calc(env(safe-area-inset-bottom,0px) + 164px);
+      flex-direction:row; gap:5px; min-width:0; padding:5px; }
+    #orderMenu .order-opt{ font-size:11px; padding:6px 8px; }
+    /* 弹药数字板与暂停/音量拉开间距，安全区内完整显示 */
+    #top{ right:calc(env(safe-area-inset-right,0px) + 18px); padding:5px 12px; }
+    #muteBtn{ top:calc(env(safe-area-inset-top,0px) + 138px); width:34px; height:34px; font-size:14px; }
+    #pauseBtn{ top:calc(env(safe-area-inset-top,0px) + 138px); width:34px; height:34px; font-size:13px; right:calc(env(safe-area-inset-right,0px) + 60px); }
+    #dialogue{ padding:6px 9px; gap:3px; }
+    #dialogue .d-hint{ display:none; }
+    #dialogue .d-skip{ position:absolute; right:8px; top:7px; padding:2px 7px; font-size:10px; }
     #waveNotice{ top:13%; font-size:14px; }
     #orderNotice{ top:18%; font-size:12px; padding:3px 8px; }
     #medNotice{ top:23%; font-size:12px; }
@@ -332,25 +339,28 @@
     text-align:center; }
   #radioBar b{ color:var(--accent,#ffd76a); }
 
-  /* 底部剧情对话框：纵向分行，限宽限高，避开左右触控按键与安全区 */
-  #dialogue{ position:absolute; left:50%;
-    bottom:calc(env(safe-area-inset-bottom,0px) + 16px);
+  /* 底部剧情对话框：高度≤18%、宽度≤70%、高半透明；抬到安全区/手势条上方，
+     水平略偏左，避开准星、右下枪模与右侧功能键 */
+  #dialogue{ position:absolute; left:36%;
+    bottom:calc(env(safe-area-inset-bottom,0px) + 30px);
     transform:translateX(-50%);
-    width:min(540px, 54%);
-    max-height:22vh;
-    background:rgba(13,15,25,.95); border:1px solid #3a4060;
-    border-left:4px solid #ffd76a; border-radius:10px;
-    padding:12px 14px; display:none; flex-direction:column; gap:8px;
-    overflow-y:auto; pointer-events:auto; z-index:21; }
-  #dialogue .d-head{ display:flex; align-items:center; gap:10px; }
-  #dialogue .avatar{ width:40px; height:40px; flex:0 0 40px; border-radius:6px; image-rendering:pixelated;
-    border:2px solid rgba(255,215,106,.5); display:flex; align-items:center; justify-content:center;
-    font-weight:bold; font-size:16px; color:#111; }
-  #dialogue .d-who{ font-size:13px; color:#ffd76a; letter-spacing:1px; }
-  #dialogue .d-text{ font-size:15px; line-height:1.55; color:#e8ecf5;
+    width:min(360px, 42%);
+    max-width:70%;
+    max-height:18vh;
+    background:rgba(9,14,18,.40); border:1px solid rgba(150,170,160,.22);
+    border-left:3px solid rgba(255,215,106,.8); border-radius:5px;
+    padding:6px 10px; display:none; flex-direction:column; gap:4px;
+    overflow-y:auto; pointer-events:auto; z-index:21;
+    backdrop-filter:blur(3px); -webkit-backdrop-filter:blur(3px); }
+  #dialogue .d-head{ display:flex; align-items:center; gap:8px; }
+  #dialogue .avatar{ width:28px; height:28px; flex:0 0 28px; border-radius:4px;
+    border:1px solid rgba(255,215,106,.5); display:flex; align-items:center; justify-content:center;
+    font-weight:bold; font-size:13px; color:#111; }
+  #dialogue .d-who{ font-size:12px; color:#ffd76a; letter-spacing:1px; }
+  #dialogue .d-text{ font-size:13px; line-height:1.4; color:#e8ecf5;
     overflow-wrap:anywhere; word-break:break-word; max-width:100%; }
   #dialogue .d-skip{ align-self:flex-start; background:transparent; border:1px solid #4a5170; color:#b9c0d4;
-    font-family:inherit; font-size:12px; padding:5px 12px; border-radius:6px; cursor:pointer; }
+    font-family:inherit; font-size:11px; padding:3px 9px; border-radius:5px; cursor:pointer; }
   #dialogue .d-skip:hover{ background:#262b3e; }
 
   .camp-overlay{ position:fixed; inset:0; z-index:22; overflow-y:auto;
@@ -468,6 +478,11 @@
   /* 提示横幅：深色半透明底，白字，无像素霓虹 */
   #waveNotice,#clearNotice{ color:#eae3cf !important; }
   #clearNotice{ text-shadow:0 2px 12px #000 !important; }
+  /* 剧情框比常规面板更透、更小，不压住枪模与准星 */
+  #dialogue{ background:rgba(9,14,18,.40) !important;
+    border:1px solid rgba(150,170,160,.22) !important;
+    border-left:3px solid rgba(255,215,106,.8) !important;
+    border-radius:5px !important; }
 </style>
 </head>
 <body>
@@ -692,12 +707,37 @@ let flashOn = true, flashSpot = null, flashBeam = null, flashFill = null;
 let viewGun = null;
 // 枪械 PBR 材质（第一人称玩家枪 + 队友枪共用，避免重复定义）
 const GUN_MATS = {
-  steel:  new THREE.MeshStandardMaterial({ color:0x333941, metalness:0.86, roughness:0.38 }),
-  steelL: new THREE.MeshStandardMaterial({ color:0x565f6b, metalness:0.9,  roughness:0.26 }),
-  poly:   new THREE.MeshStandardMaterial({ color:0x1b1e24, metalness:0.1,  roughness:0.85 }),
-  grip:   new THREE.MeshStandardMaterial({ color:0x262b33, metalness:0.16, roughness:0.72 }),
-  accent: new THREE.MeshStandardMaterial({ color:0x8b949f, metalness:0.78, roughness:0.3 })
+  steel:  new THREE.MeshStandardMaterial({ color:0x1e2226, metalness:0.90, roughness:0.55 }),
+  steelL: new THREE.MeshStandardMaterial({ color:0x2b3137, metalness:0.92, roughness:0.40 }),
+  poly:   new THREE.MeshStandardMaterial({ color:0x121417, metalness:0.15, roughness:0.90 }),
+  grip:   new THREE.MeshStandardMaterial({ color:0x171a1e, metalness:0.15, roughness:0.82 }),
+  accent: new THREE.MeshStandardMaterial({ color:0x454c54, metalness:0.75, roughness:0.48 })
 };
+// 第一人称专用：程序化深灰金属拉丝纹理 + Basic 材质。
+// 手电聚光正对枪口，PBR 高光会被 11 强度照成白方块；改不受光材质后，
+// 枪身在任何明暗环境下都保持深灰金属色阶，纹理里的斜向渐变/拉丝充当高光。
+const VIEW_GUN_MATS = (function(){
+  const mk = (hex) => {
+    const c = document.createElement("canvas"); c.width = c.height = 64;
+    const x = c.getContext("2d");
+    const r=(hex>>16)&255, g=(hex>>8)&255, b=hex&255;
+    x.fillStyle = `rgb(${r},${g},${b})`; x.fillRect(0,0,64,64);
+    const gd = x.createLinearGradient(0,0,64,64);
+    gd.addColorStop(0,"rgba(255,255,255,.16)");
+    gd.addColorStop(.35,"rgba(255,255,255,.03)");
+    gd.addColorStop(.65,"rgba(0,0,0,.20)");
+    gd.addColorStop(1,"rgba(0,0,0,.32)");
+    x.fillStyle=gd; x.fillRect(0,0,64,64);
+    for(let i=0;i<18;i++){
+      x.fillStyle = i%3===0 ? "rgba(255,255,255,.06)" : "rgba(0,0,0,.07)";
+      x.fillRect(0, (i*3.6)|0, 64, 1);
+    }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    return new THREE.MeshBasicMaterial({ color:0xffffff, map:t });
+  };
+  return { steel:mk(0x2c3239), steelL:mk(0x3e464e), poly:mk(0x15181c),
+           grip:mk(0x1c2126), accent:mk(0x59626b) };
+})();
 // 第三人称队友枪建模：朝 +Z，挂在队友 group 上，风格与第一人称枪一致
 function buildAllyGun(g, mats){
   const p = (geo, mat, x,y,z, rx=0,ry=0,rz=0) => {
@@ -1405,7 +1445,7 @@ function buildMap(def){
 
   // 环境色调
   if(pal.sky != null){ scene.background = new THREE.Color(pal.sky); }
-  if(pal.fog != null){ scene.fog = new THREE.Fog(pal.fog, 16, 74); }
+  if(pal.fog != null){ scene.fog = new THREE.Fog(pal.fog, 18, 80); }
 
   // 地面
   const groundTex = mapTex(pal.ground || "#474136", 24); groundTex.repeat.set(14, 14);
@@ -2593,7 +2633,7 @@ function bulletLineBlocked(x1, z1, x2, z2, radius, eyeY){
 function buildScene(){
   scene = new THREE.Scene();
   scene.background = new THREE.Color(0x8a9496);
-  scene.fog = new THREE.Fog(0x8a9496, 16, 74);
+  scene.fog = new THREE.Fog(0x8a9496, 18, 80);
 
   camera = new THREE.PerspectiveCamera(settings.fov, innerWidth/innerHeight, 0.1, 100);
   camera.rotation.order = "YXZ";
@@ -2609,9 +2649,9 @@ function buildScene(){
 
   // L4D 式阴天城市：冷灰漫射环境 + 低角度冷日光投影 + 暖钠灯点缀。
   // 环境光略降但不死黑，保证手机端能读清敌人轮廓。
-  scene.add(new THREE.HemisphereLight(0xc4ccd0, 0x585a4e, 2.05));
-  scene.add(new THREE.AmbientLight(0x80867c, 1.02));
-  const dir = new THREE.DirectionalLight(0xd8dfe0, 1.35);
+  scene.add(new THREE.HemisphereLight(0xccd4d6, 0x66685a, 2.20));
+  scene.add(new THREE.AmbientLight(0x8b9186, 1.12));
+  const dir = new THREE.DirectionalLight(0xdfe6e6, 1.45);
   dirLight = dir; // 暴露给画质档位动态切换
   dir.position.set(10, 16, 6);
   dir.castShadow = (effectiveQuality() !== "low");
@@ -2622,7 +2662,7 @@ function buildScene(){
   dir.shadow.camera.far = 90;
   scene.add(dir);
   // 冷色侧逆光：勾出墙体与掩体边缘轮廓
-  const rim = new THREE.DirectionalLight(0x9fb4d0, 0.5);
+  const rim = new THREE.DirectionalLight(0xa8bcd2, 0.62);
   rim.position.set(-12, 8, -10);
   scene.add(rim);
   // 昏黄钠灯：主街两盏暖光 + 灯杆 + 路灯光晕
@@ -2637,7 +2677,7 @@ function buildScene(){
     head.position.set(lx, 4.2, lz); scene.add(head);
     // 路灯辉光
     addGlowSprite(scene, 0xffcf82, 2.6, lx, 4.2, lz, 0.55);
-    const pl = new THREE.PointLight(0xffc070, 1.05, 18);
+    const pl = new THREE.PointLight(0xffc070, 1.15, 18);
     pl.position.set(lx, 4.0, lz); scene.add(pl);
   });
   const coldL = new THREE.PointLight(0x5577dd, 0.3, 16);
@@ -2649,7 +2689,7 @@ function buildScene(){
 
   // 第一人称视角枪（相机子节点，跟随视角与后坐）—— 高精度建模 + PBR 材质
   viewGun = new THREE.Group();
-  const gm = GUN_MATS;
+  const gm = VIEW_GUN_MATS;
   const gPart = (geo, mat, x,y,z, rx=0,ry=0,rz=0) => {
     const m = new THREE.Mesh(geo, mat);
     m.position.set(x,y,z); m.rotation.set(rx,ry,rz);
@@ -2691,30 +2731,44 @@ function buildScene(){
     new THREE.MeshBasicMaterial({ color:0xff4030 }));
   rd.position.set(0.26,-0.03,-0.585); viewGun.add(rd);
   // 专属补光：跟随枪身，只照亮近处枪械，保证金属高光稳定
-  const gunLight = new THREE.PointLight(0xe8f0ff, 2.3, 1.9, 2);
+  const gunLight = new THREE.PointLight(0xdce6f0, 1.15, 1.7, 2);
   gunLight.position.set(0.44,0.16,-0.52);
   viewGun.add(gunLight);
-  const gunRim = new THREE.PointLight(0xffcf9a, 0.9, 1.5, 2);
+  const gunRim = new THREE.PointLight(0xffcf9a, 0.45, 1.3, 2);
   gunRim.position.set(0.02,-0.08,-0.78);
   viewGun.add(gunRim);
+  // 枪口火光：短锥体加色火焰，射击瞬间亮起、随 flashTime 衰减
+  const flashCone = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.30, 6),
+    new THREE.MeshBasicMaterial({ color:0xffc266, transparent:true, opacity:0,
+      depthWrite:false, blending:THREE.AdditiveBlending }));
+  flashCone.rotation.x = -Math.PI/2;              // 锥尖朝相机前方(-Z)
+  flashCone.position.set(0.26,-0.176,-1.14);
+  flashCone.visible = false;
+  viewGun.add(flashCone);
+  viewGun.userData.flashCone = flashCone;
+  // 整体前移并缩到合理的 FPS 视角尺寸：避免枪托贴脸被透视放大成白色大方块，
+  // 轻微内旋让枪身呈斜向持枪姿态；火光/补光作为子节点同步变换
+  viewGun.position.set(0, 0, -0.22);
+  viewGun.scale.setScalar(0.82);
+  viewGun.rotation.y = -0.10;
   camera.add(viewGun);
 
   // 手电筒：聚光照明 + 近身补光 + 半透明光柱（世界级，每帧跟随相机）
-  flashSpot = new THREE.SpotLight(0xfff2d8, 8.0, 28, 0.5, 0.5, 1.0);
+  flashSpot = new THREE.SpotLight(0xfff4e0, 11.0, 30, 0.44, 0.32, 1.0);
   flashSpot.position.set(0, 1.7, 6);
   scene.add(flashSpot);
   flashSpot.target = new THREE.Object3D();
   flashSpot.target.position.set(0, 1.7, 0);
   scene.add(flashSpot.target);
 
-  flashFill = new THREE.PointLight(0xffeedd, 1.9, 15, 1.0);
+  flashFill = new THREE.PointLight(0xffeedd, 1.35, 15, 1.0);
   flashFill.position.set(0, 1.7, 6);
   scene.add(flashFill);
 
   const beamGeo = new THREE.ConeGeometry(1.3, 7, 20, 1, true);
   beamGeo.rotateX(Math.PI/2);   // 宽端对齐局部 -Z（相机前方）
   const beamMat = new THREE.MeshBasicMaterial({
-    color: 0xfff2d8, transparent: true, opacity: 0.14,
+    color: 0xfff2d8, transparent: true, opacity: 0.11,
     depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending
   });
   flashBeam = new THREE.Mesh(beamGeo, beamMat);
@@ -2769,8 +2823,17 @@ function zskin(color, map){
   if(!m){
     const c = new THREE.Color(color);
     m = new THREE.MeshLambertMaterial({ color, map: map || null,
-      emissive: new THREE.Color(c.r*0.10, c.g*0.10, c.b*0.09) });
+      emissive: new THREE.Color(c.r*0.16, c.g*0.16, c.b*0.14) });
     BOX_MAT_CACHE.set(k, m);
+  }
+  return m;
+}
+// 丧尸红眼：自发光暗红，暗处也能一眼看到敌意
+function zeye(){
+  let m = BOX_MAT_CACHE.get("zeye_red");
+  if(!m){
+    m = new THREE.MeshLambertMaterial({ color:0x3a0b07, emissive:new THREE.Color(0xd8321a), emissiveIntensity:0.9 });
+    BOX_MAT_CACHE.set("zeye_red", m);
   }
   return m;
 }
@@ -2792,17 +2855,25 @@ function buildZombie(type){
   const sid = type.special && type.special.id ? type.special.id : "";
 
   // 躯干：佝偻前倾的写实比例（低模方块 + 肩/髋收窄）
-  const torso = addM(boxG(0.56*sx,0.78*sy,0.32*sx), cloth, 0, 0.98*sy, 0, 0.20);
-  addM(boxG(0.50*sx,0.26*sy,0.30*sx), cloth, 0, 1.34*sy, 0.04*sx, 0.20);       // 肩胸
+  const torso = addM(boxG(0.56*sx,0.78*sy,0.32*sx), cloth, 0, 0.98*sy, 0, 0.32);
+  addM(boxG(0.50*sx,0.26*sy,0.30*sx), cloth, 0, 1.34*sy, 0.04*sx, 0.32);       // 肩胸
   // 破烂衣摆 / 血污
-  addM(boxG(0.58*sx,0.20*sy,0.34*sx), blood, 0, 0.66*sy, 0.02*sx, 0.2);
-  // 头 + 前伸的下颌 + 凹陷眼窝
-  const head = addM(sphG(0.25*sx), skin, 0, 1.62*sy, 0.06*sx);
+  addM(boxG(0.58*sx,0.20*sy,0.34*sx), blood, 0, 0.66*sy, 0.02*sx, 0.32);
+  // 撕裂布条：长短不一、外翻，勾出破碎轮廓
+  addM(boxG(0.11*sx,0.22*sy,0.045*sx), cloth, -0.18*sx, 0.48*sy, 0.15*sx, 0.12,0, 0.10);
+  addM(boxG(0.09*sx,0.16*sy,0.045*sx), blood,  0.05*sx, 0.50*sy, 0.16*sx,-0.08,0,-0.12);
+  addM(boxG(0.10*sx,0.24*sy,0.045*sx), cloth,  0.22*sx, 0.46*sy, 0.15*sx, 0.20,0, 0.06);
+  // 胸前与手臂的干涸血迹
+  addM(boxG(0.30*sx,0.32*sy,0.02*sx), blood, 0, 1.02*sy, 0.18*sx, 0.32);
+  addM(boxG(0.10*sx,0.14*sy,0.02*sx), blood, -0.40*sx, 0.86*sy, 0.19*sx, -0.5);
+  // 头 + 前伸的下颌 + 发光红眼
+  const head = addM(sphG(0.25*sx), skin, 0, 1.62*sy, 0.12*sx);
   head.scale.set(1, 1.05, 1.05);
-  addM(boxG(0.20*sx,0.12*sx,0.16*sx), skin, 0, 1.55*sy, 0.30*sx);              // 吻部前突
-  const eyeMat = zmat(0x140c0c, null);
-  addM(boxG(0.07*sx,0.045*sx,0.02*sx), eyeMat, -0.10*sx, 1.66*sy, 0.27*sx);
-  addM(boxG(0.07*sx,0.045*sx,0.02*sx), eyeMat,  0.10*sx, 1.66*sy, 0.27*sx);
+  addM(boxG(0.20*sx,0.12*sx,0.16*sx), skin, 0, 1.55*sy, 0.34*sx);              // 吻部前突
+  const eyeMat = zeye();
+  addM(boxG(0.07*sx,0.045*sx,0.02*sx), eyeMat, -0.10*sx, 1.66*sy, 0.31*sx);
+  addM(boxG(0.07*sx,0.045*sx,0.02*sx), eyeMat,  0.10*sx, 1.66*sy, 0.31*sx);
+  addGlowSprite(g, 0xff3a20, 0.20, 0, 1.66*sy, 0.34*sx, 0.42);                 // 红眼微光
   // 手臂：垂前、微张（动画只改 rotation.x，基准 -0.5）
   const armLen = (ab === "drag" ? 0.92 : 0.70) * sy;
   const armL = addM(boxG(0.14*sx,armLen,0.14*sx), skin, -0.40*sx, 1.02*sy, 0.10, -0.5);
@@ -3305,7 +3376,7 @@ function muzzleFlash(){
   flashTime = 0.06;
   // 枪口火光：挂在枪口的加色光晕，瞬间亮起后随 flashTime 衰减
   if(viewGun && !viewGun.userData.flashSprite){
-    const fs = addGlowSprite(viewGun, 0xffd08a, 0.55, 0.26, -0.176, -1.07, 0.95);
+    const fs = addGlowSprite(viewGun, 0xffb45c, 0.82, 0.26, -0.176, -1.10, 0.95);
     viewGun.userData.flashSprite = fs;
   }
 
@@ -5190,10 +5261,20 @@ function animate(){
   $("dmgFlash").style.opacity = dmgAmt;
   if(flashTime > 0){
     flashTime -= dt;
-    if(flashLight) flashLight.intensity = 3.2 * Math.max(0, flashTime/0.06);
+    const k = Math.max(0, flashTime/0.06);
+    if(flashLight) flashLight.intensity = 3.2 * k;
     if(viewGun && viewGun.userData.flashSprite)
-      viewGun.userData.flashSprite.material.opacity = 0.95 * Math.max(0, flashTime/0.06);
-  } else if(flashLight) flashLight.intensity = 0;
+      viewGun.userData.flashSprite.material.opacity = 0.95 * k;
+    if(viewGun && viewGun.userData.flashCone){
+      const fc = viewGun.userData.flashCone;
+      fc.visible = k > 0.02;
+      fc.material.opacity = 0.9 * k;
+      fc.scale.set(0.8+0.4*k, 0.8+0.6*k, 0.8+0.4*k);
+    }
+  } else {
+    if(flashLight) flashLight.intensity = 0;
+    if(viewGun && viewGun.userData.flashCone) viewGun.userData.flashCone.visible = false;
+  }
   renderer.render(scene, camera);
 }
 
@@ -5297,6 +5378,11 @@ window.__L4D_TEST__ = {
   pickSpawnPos, playerShotDamage, announceObjective, settings,
   get dpr(){ return renderer ? renderer.getPixelRatio() : null; },
   get shadows(){ return renderer ? renderer.shadowMap.enabled : null; },
+  // 只读视觉探针：枪模 / 相机 / 场景 / 手电，供画面验收使用
+  get viewGun(){ return viewGun; },
+  get scene(){ return scene; },
+  get camera(){ return camera; },
+  get flashSpot(){ return flashSpot; },
   // 性能探针（只读）：draw call / 三角面 / 几何体数，供低端机性能评估
   get perf(){ return renderer && renderer.info ? {
     calls: renderer.info.render.calls,
