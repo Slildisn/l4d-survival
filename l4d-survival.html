@@ -3,13 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>像素余烬：死寂防线</title>
-<meta name="description" content="像素余烬：死寂防线 —— 五名幸存者穿越丧尸围困的废弃街区，四章求生战役、五类特殊感染者、可指挥的 AI 队友，纯浏览器 3D 生存射击。">
-<meta name="theme-color" content="#0a0a12">
-<meta property="og:title" content="像素余烬：死寂防线">
+<title>余烬：死寂防线 / Ember: Dead Defense</title>
+<meta name="description" content="余烬：死寂防线 —— 五名幸存者穿越丧尸围困的废弃街区，L4D 式黑暗写实末日风，四章求生战役、五类特殊感染者、可指挥的 AI 队友，纯浏览器 3D 生存射击。">
+<meta name="theme-color" content="#14181a">
+<meta property="og:title" content="余烬：死寂防线 / Ember: Dead Defense">
 <meta property="og:description" content="五名幸存者，四章战役，五类特殊感染者。挺过尸潮，抵达安全屋。">
 <meta property="og:type" content="website">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230a0a12'/%3E%3Crect x='6' y='18' width='4' height='8' fill='%23ffd76a'/%3E%3Crect x='12' y='12' width='4' height='14' fill='%23ff9a55'/%3E%3Crect x='18' y='8' width='4' height='18' fill='%23ff5a4a'/%3E%3Crect x='24' y='14' width='4' height='12' fill='%2357e389'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2314181a'/%3E%3Cpath d='M6 24 L12 10 L16 18 L20 8 L26 24 Z' fill='%238fdc4e'/%3E%3Crect x='4' y='25' width='24' height='2' fill='%23c8a13a'/%3E%3C/svg%3E">
 <style>
   :root{ --hp:#57e389; --bg:#0a0a12; --panel:rgba(16,18,30,.82); --line:#2b2f45; }
   *{ margin:0; padding:0; box-sizing:border-box; }
@@ -97,7 +97,7 @@
     padding:calc(env(safe-area-inset-top,0px) + 18px) 24px
             calc(env(safe-area-inset-bottom,0px) + 18px); }
   #overlay h1{ font-size:34px; letter-spacing:4px; color:#ffd76a; }
-  /* 像素风主标题：轻微发光 + 描边 */
+  /* 主标题（视觉由下方 L4D 覆盖块统一改写） */
   .game-title{
     font-family:"Courier New", ui-monospace, monospace;
     font-weight:bold; color:#ffd76a; letter-spacing:5px; line-height:1.25;
@@ -431,6 +431,43 @@
     *{ animation-duration:.001ms !important; animation-iteration-count:1 !important;
        transition-duration:.001ms !important; scroll-behavior:auto !important; }
   }
+
+  /* ===== L4D 战术 HUD 视觉覆盖（只改视觉，不改任何定位/尺寸，确保不重叠） ===== */
+  :root{ --hp:#7fd44b; --panel:rgba(14,18,20,.66); --line:rgba(150,170,160,.28); }
+  html,body{ font-family:"Helvetica Neue",Arial,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif !important; }
+  /* 半透明深色磨砂面板 + 细描边，去掉像素风硬边框 */
+  .panel,#status,#top,#dialogue,.order-opt{
+    background:var(--panel) !important;
+    border:1px solid var(--line) !important;
+    border-radius:3px !important;
+    box-shadow:0 2px 12px rgba(0,0,0,.35) !important;
+    backdrop-filter:blur(3px); -webkit-backdrop-filter:blur(3px);
+  }
+  #status{ background:rgba(9,14,16,.7) !important; border-left:3px solid #7fd44b !important; }
+  #top{ border-right:3px solid #c8a13a !important; }
+  /* 血条：L4D 绿→琥珀→红，扁平无像素描边 */
+  .hpbar{ background:rgba(0,0,0,.55) !important; border:1px solid rgba(0,0,0,.6) !important;
+    border-radius:2px !important; }
+  .hpfill{ border-radius:1px !important; }
+  .hpfill.st-full{ background:linear-gradient(90deg,#5aa832,#8fdc4e) !important; }
+  .hpfill.st-hurt{ background:linear-gradient(90deg,#c08a24,#e0b23a) !important; }
+  .hpfill.st-crit{ background:linear-gradient(90deg,#a8281f,#e04a34) !important; }
+  .hpfill.st-down{ background:#5a6066 !important; }
+  .hp-row.lead{ background:linear-gradient(90deg,rgba(127,212,75,.14),transparent) !important; }
+  .hp-row.lead .hp-label,.hp-label .you{ color:#bfe88a !important; }
+  .hp-num{ font-variant-numeric:tabular-nums; }
+  /* 主标题：无衬线工业风，去掉像素描边/霓虹发光 */
+  .game-title,#overlay h1,.role-title,.ch-name{ font-family:inherit !important;
+    text-shadow:0 2px 10px rgba(0,0,0,.7) !important; filter:none !important; }
+  .game-title{ color:#e8e2cc !important; letter-spacing:3px !important; }
+  .game-title .en{ color:#a9c4d4 !important; text-shadow:none !important; letter-spacing:2px !important; }
+  /* 按钮：扁平战术风，去掉像素感圆角发光 */
+  #startBtn,.role-btn,.camp-overlay .btn,.chapter-btn,.hud-mute,.hud-pause{
+    font-family:inherit !important; border-radius:3px !important; letter-spacing:1px !important;
+  }
+  /* 提示横幅：深色半透明底，白字，无像素霓虹 */
+  #waveNotice,#clearNotice{ color:#eae3cf !important; }
+  #clearNotice{ text-shadow:0 2px 12px #000 !important; }
 </style>
 </head>
 <body>
@@ -526,7 +563,7 @@
 
 <div id="overlay">
   <div class="menu-inner">
-    <h1 class="game-title">像素余烬：死寂防线<span class="en">Pixel Ember: Dead Defense</span></h1>
+    <h1 class="game-title">余烬：死寂防线<span class="en">EMBER: DEAD DEFENSE</span></h1>
     <p>五名幸存者穿越丧尸围困的废弃街区，一共四章。挺过尸潮、抵达安全屋，途中提防喷吐者、拖拽者、扑跃者、静默者与重装巨怪。</p>
     <details class="menu-more">
       <summary>操作说明 · 队伍成员 · 设置（灵敏度 / 音量 / 画质）</summary>
@@ -554,6 +591,7 @@
     <div class="chapter-list" id="chapterList"></div>
     <button id="startBtn">选择角色并进入战场</button>
     <a class="menu-home" href="https://slildisn.github.io/">← 返回 CYRENE 主站</a>
+    <a class="menu-home" style="right:auto;left:calc(env(safe-area-inset-left,0px) + 12px);" href="l4d-survival-pixel.html">◷ 旧版（像素）</a>
     <button id="muteMenu" class="menu-mute" aria-label="音效开关"></button>
   </div>
 </div>
@@ -614,7 +652,7 @@
 </div>
 
 <script src="https://fastly.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
-<script type="application/json" id="campaign-data">{"meta":{"title":"像素余烬：死寂防线 · 求生致敬战役","version":"2.0.0","note":"改文案/数值只动本文件；HTML 内联副本需与本文件保持一致。"},"squad":[{"id":"leader","name":"秦野","role":"突击队长","tag":"输出","color":"#42a5f5","accent":"#90caf9","desc":"队伍的主心骨，正面顶住尸潮，是全队的火力输出核心。"},{"id":"healer","name":"阿琳","role":"战地护士","tag":"医疗","color":"#ab47bc","accent":"#ce93d8","desc":"战地护士，缓慢自愈并优先治疗附近（5 米内）血量比例最低的队友（包括你）；会冲去救援倒地队友，消耗医疗包复活阵亡队友（有冷却与每波次数上限）；她倒地或阵亡时其他队友和主角也能靠近救起/复活（恢复 40%~45% 血量，受冷却与每波上限约束）。"},{"id":"tank","name":"老陈","role":"重装老兵","tag":"肉盾","color":"#5c6bc0","accent":"#9fa8da","desc":"退伍老兵，护甲厚重、血量最高，习惯顶在队伍最前方吸引火力。"},{"id":"support","name":"小凯","role":"极客黑客","tag":"辅助","color":"#26c6da","accent":"#80deea","desc":"退役黑客，输出中等；肃清一波后会黑入安全门、加快全队技能冷却。"},{"id":"sniper","name":"苏晴","role":"冷面狙击手","tag":"狙击","color":"#ff8a65","accent":"#ffab91","desc":"冷面狙击手，后排远程高单体伤害，优先点杀喷吐者/拖拽者/扑跃者/静默者等特殊感染者；每波开始可标记并短减速特感，被近身后撤；能救起/复活队友，也会被队友救起/复活。"},{"id":"radio","name":"林晚","role":"无线电撤离指挥官","tag":"指挥","color":"#9575cd","accent":"#b39ddb","desc":"后方指挥中心的撤离指挥官 NPC，不随队作战，通过无线电通报路线、尸潮动向与撤离接应点，全队听她的指令行动。"}],"specials":[{"id":"spitter","name":"喷吐者","ability":"spit","skin":"#7a8a4a","cloth":"#3e4a2a","sx":0.95,"sy":1,"hpMul":0.9,"speedMul":1,"dmg":6,"dmgAlly":8,"triggerWave":2,"desc":"远距离喷吐酸液，命中后让目标持续灼烧掉血。"},{"id":"drafter","name":"拖拽者","ability":"drag","skin":"#6a5a6a","cloth":"#3a2f3a","sx":1.1,"sy":1,"hpMul":1.1,"speedMul":0.8,"dmg":10,"dmgAlly":12,"triggerWave":3,"desc":"近身缠抱并拖慢目标移动，需要尽快挣脱。"},{"id":"pouncer","name":"扑跃者","ability":"pounce","skin":"#8a7a5a","cloth":"#4a3a2a","sx":0.85,"sy":1.05,"hpMul":0.8,"speedMul":1.5,"dmg":8,"dmgAlly":9,"triggerWave":2,"desc":"助跑后远距离扑跃，落地扑击目标；需要视线且不会穿墙。"},{"id":"quiet","name":"静默者","ability":"stealth","skin":"#5a6a6a","cloth":"#2a3030","sx":0.9,"sy":1.05,"hpMul":0.9,"speedMul":1.2,"dmg":9,"dmgAlly":10,"triggerWave":3,"desc":"半透明隐身悄悄逼近，贴身时才显形突袭。"},{"id":"giant","name":"重装巨怪","ability":"tank","skin":"#4a5a3a","cloth":"#26221e","sx":1.5,"sy":1.25,"hpMul":3.2,"speedMul":0.6,"dmg":18,"dmgAlly":20,"triggerWave":4,"desc":"血厚皮糙的巨型感染者，近战重击毁灭性高，优先集火。"}],"chapters":[{"id":"ch1","name":"第一章 · 死寂街区","subtitle":"L 形街区 · 小巷 · 公寓入口","color":"#ffd76a","brief":"疫情爆发后的第七天。你们从死寂街区入口出发：沿横街一路向东，穿过小巷与报废车辆，再拐进竖街向北，找到公寓入口。清掉沿路尸潮后，启动入口的应急闸门——警报会引来最后一波尸潮，顶住它，再带着队伍进入公寓安全屋。","objective":"推进街区，启动公寓应急闸门，击退尸潮后进入安全屋","wavesToClear":2,"safehouse":{"x":6,"z":-33.3,"radius":2.4,"label":"公寓安全屋","lines":[{"who":"radio","text":"安全屋就在你们正前方，进门就算脱离接触。"},{"who":"healer","text":"门我来守，你们先进去！"}]},"specials":["spitter","pouncer"],"introLines":[{"who":"leader","text":"都检查好武器，跟紧我。"},{"who":"tank","text":"后路我看着，前面交给你。"}],"endLines":[{"who":"radio","text":"收到，全员进入安全屋，第一章安全。"}]},{"id":"ch2","name":"第二章 · 地下铁","subtitle":"长条隧道 · 站台 · 售票厅","color":"#9fd0ff","brief":"地下通道是穿过封锁线的近路。售票厅之后的站台被立柱切开，再往前是一条狭长的隧道。清掉站台上的尸潮，启动应急闸门，警报会引来最后一波尸潮——顶住它，然后沿隧道冲到出口。","objective":"清出站台，启动应急闸门，击退尸潮后穿过隧道撤离","wavesToClear":3,"safehouse":{"x":0,"z":-33.4,"radius":2.4,"label":"地铁出口安全屋","lines":[{"who":"radio","text":"出口就在隧道尽头，进门就算脱离接触。"},{"who":"healer","text":"门我来守，你们先进去！"}]},"specials":["spitter","pouncer","drafter","quiet"],"introLines":[{"who":"leader","text":"地下通道光线暗，注意站台两侧。"}],"endLines":[{"who":"radio","text":"全员抵达撤离点，继续下一段。"}]},{"id":"ch3","name":"第三章 · 废弃商场","subtitle":"十字走廊 · 中庭 · 货架迷宫 · 仓库","color":"#c0f0d8","brief":"商场的四个方向都塌了，只剩中间的中庭和南北通道还能走。货架把中庭摆成了迷宫，东西两翼可以绕路和找掩体。清掉尸潮后到北侧仓库卷帘门启动机关，顶住最后一波尸潮，再进入仓库安全屋。","objective":"穿过中庭与货架迷宫，启动仓库卷帘门，击退尸潮后进入仓库","wavesToClear":3,"safehouse":{"x":0,"z":-33.2,"radius":2.6,"label":"仓库安全屋","lines":[{"who":"radio","text":"仓库安全屋已清空，卷帘门在你们身后。"},{"who":"healer","text":"都进来了？我关门。"}]},"specials":["drafter","quiet","pouncer","giant"],"introLines":[{"who":"tank","text":"中庭货架多，跟紧我别走散。"}],"endLines":[{"who":"radio","text":"通过封锁线，离城外不远了。"}]},{"id":"ch4","name":"第四章 · 跨海大桥与天台","subtitle":"长桥推进 · 桥面路障 · 天台直升机坪","color":"#ff9a9a","brief":"最后一段路。引桥接上跨海长桥，桥面只有路障和几辆报废车当掩体，退路是海。冲到桥对面的天台，清掉尸潮后启动直升机坪的撤离信标，顶住最后一波尸潮，到接应点登机撤离。","objective":"推进跨海长桥，启动天台撤离信标，击退尸潮后到接应点撤离","wavesToClear":4,"safehouse":{"x":0,"z":-32.6,"radius":2.6,"label":"天台撤离点","lines":[{"who":"radio","text":"接应点就在天台停机坪，登机撤离。"},{"who":"leader","text":"最后一程，谁都别倒下。"}]},"specials":["spitter","drafter","pouncer","quiet","giant"],"introLines":[{"who":"leader","text":"最后一程，谁都别倒下。"}],"endLines":[{"who":"radio","text":"全员登船，撤离成功——你们撑到了最后。"}]}]}</script>
+<script type="application/json" id="campaign-data">{"meta":{"title":"余烬：死寂防线 / Ember: Dead Defense · 求生致敬战役","version":"2.0.0","note":"改文案/数值只动本文件；HTML 内联副本需与本文件保持一致。"},"squad":[{"id":"leader","name":"秦野","role":"突击队长","tag":"输出","color":"#42a5f5","accent":"#90caf9","desc":"队伍的主心骨，正面顶住尸潮，是全队的火力输出核心。"},{"id":"healer","name":"阿琳","role":"战地护士","tag":"医疗","color":"#ab47bc","accent":"#ce93d8","desc":"战地护士，缓慢自愈并优先治疗附近（5 米内）血量比例最低的队友（包括你）；会冲去救援倒地队友，消耗医疗包复活阵亡队友（有冷却与每波次数上限）；她倒地或阵亡时其他队友和主角也能靠近救起/复活（恢复 40%~45% 血量，受冷却与每波上限约束）。"},{"id":"tank","name":"老陈","role":"重装老兵","tag":"肉盾","color":"#5c6bc0","accent":"#9fa8da","desc":"退伍老兵，护甲厚重、血量最高，习惯顶在队伍最前方吸引火力。"},{"id":"support","name":"小凯","role":"极客黑客","tag":"辅助","color":"#26c6da","accent":"#80deea","desc":"退役黑客，输出中等；肃清一波后会黑入安全门、加快全队技能冷却。"},{"id":"sniper","name":"苏晴","role":"冷面狙击手","tag":"狙击","color":"#ff8a65","accent":"#ffab91","desc":"冷面狙击手，后排远程高单体伤害，优先点杀喷吐者/拖拽者/扑跃者/静默者等特殊感染者；每波开始可标记并短减速特感，被近身后撤；能救起/复活队友，也会被队友救起/复活。"},{"id":"radio","name":"林晚","role":"无线电撤离指挥官","tag":"指挥","color":"#9575cd","accent":"#b39ddb","desc":"后方指挥中心的撤离指挥官 NPC，不随队作战，通过无线电通报路线、尸潮动向与撤离接应点，全队听她的指令行动。"}],"specials":[{"id":"spitter","name":"喷吐者","ability":"spit","skin":"#7a8a4a","cloth":"#3e4a2a","sx":0.95,"sy":1,"hpMul":0.9,"speedMul":1,"dmg":6,"dmgAlly":8,"triggerWave":2,"desc":"远距离喷吐酸液，命中后让目标持续灼烧掉血。"},{"id":"drafter","name":"拖拽者","ability":"drag","skin":"#6a5a6a","cloth":"#3a2f3a","sx":1.1,"sy":1,"hpMul":1.1,"speedMul":0.8,"dmg":10,"dmgAlly":12,"triggerWave":3,"desc":"近身缠抱并拖慢目标移动，需要尽快挣脱。"},{"id":"pouncer","name":"扑跃者","ability":"pounce","skin":"#8a7a5a","cloth":"#4a3a2a","sx":0.85,"sy":1.05,"hpMul":0.8,"speedMul":1.5,"dmg":8,"dmgAlly":9,"triggerWave":2,"desc":"助跑后远距离扑跃，落地扑击目标；需要视线且不会穿墙。"},{"id":"quiet","name":"静默者","ability":"stealth","skin":"#5a6a6a","cloth":"#2a3030","sx":0.9,"sy":1.05,"hpMul":0.9,"speedMul":1.2,"dmg":9,"dmgAlly":10,"triggerWave":3,"desc":"半透明隐身悄悄逼近，贴身时才显形突袭。"},{"id":"giant","name":"重装巨怪","ability":"tank","skin":"#4a5a3a","cloth":"#26221e","sx":1.5,"sy":1.25,"hpMul":3.2,"speedMul":0.6,"dmg":18,"dmgAlly":20,"triggerWave":4,"desc":"血厚皮糙的巨型感染者，近战重击毁灭性高，优先集火。"}],"chapters":[{"id":"ch1","name":"第一章 · 死寂街区","subtitle":"L 形街区 · 小巷 · 公寓入口","color":"#ffd76a","brief":"疫情爆发后的第七天。你们从死寂街区入口出发：沿横街一路向东，穿过小巷与报废车辆，再拐进竖街向北，找到公寓入口。清掉沿路尸潮后，启动入口的应急闸门——警报会引来最后一波尸潮，顶住它，再带着队伍进入公寓安全屋。","objective":"推进街区，启动公寓应急闸门，击退尸潮后进入安全屋","wavesToClear":2,"safehouse":{"x":6,"z":-33.3,"radius":2.4,"label":"公寓安全屋","lines":[{"who":"radio","text":"安全屋就在你们正前方，进门就算脱离接触。"},{"who":"healer","text":"门我来守，你们先进去！"}]},"specials":["spitter","pouncer"],"introLines":[{"who":"leader","text":"都检查好武器，跟紧我。"},{"who":"tank","text":"后路我看着，前面交给你。"}],"endLines":[{"who":"radio","text":"收到，全员进入安全屋，第一章安全。"}]},{"id":"ch2","name":"第二章 · 地下铁","subtitle":"长条隧道 · 站台 · 售票厅","color":"#9fd0ff","brief":"地下通道是穿过封锁线的近路。售票厅之后的站台被立柱切开，再往前是一条狭长的隧道。清掉站台上的尸潮，启动应急闸门，警报会引来最后一波尸潮——顶住它，然后沿隧道冲到出口。","objective":"清出站台，启动应急闸门，击退尸潮后穿过隧道撤离","wavesToClear":3,"safehouse":{"x":0,"z":-33.4,"radius":2.4,"label":"地铁出口安全屋","lines":[{"who":"radio","text":"出口就在隧道尽头，进门就算脱离接触。"},{"who":"healer","text":"门我来守，你们先进去！"}]},"specials":["spitter","pouncer","drafter","quiet"],"introLines":[{"who":"leader","text":"地下通道光线暗，注意站台两侧。"}],"endLines":[{"who":"radio","text":"全员抵达撤离点，继续下一段。"}]},{"id":"ch3","name":"第三章 · 废弃商场","subtitle":"十字走廊 · 中庭 · 货架迷宫 · 仓库","color":"#c0f0d8","brief":"商场的四个方向都塌了，只剩中间的中庭和南北通道还能走。货架把中庭摆成了迷宫，东西两翼可以绕路和找掩体。清掉尸潮后到北侧仓库卷帘门启动机关，顶住最后一波尸潮，再进入仓库安全屋。","objective":"穿过中庭与货架迷宫，启动仓库卷帘门，击退尸潮后进入仓库","wavesToClear":3,"safehouse":{"x":0,"z":-33.2,"radius":2.6,"label":"仓库安全屋","lines":[{"who":"radio","text":"仓库安全屋已清空，卷帘门在你们身后。"},{"who":"healer","text":"都进来了？我关门。"}]},"specials":["drafter","quiet","pouncer","giant"],"introLines":[{"who":"tank","text":"中庭货架多，跟紧我别走散。"}],"endLines":[{"who":"radio","text":"通过封锁线，离城外不远了。"}]},{"id":"ch4","name":"第四章 · 跨海大桥与天台","subtitle":"长桥推进 · 桥面路障 · 天台直升机坪","color":"#ff9a9a","brief":"最后一段路。引桥接上跨海长桥，桥面只有路障和几辆报废车当掩体，退路是海。冲到桥对面的天台，清掉尸潮后启动直升机坪的撤离信标，顶住最后一波尸潮，到接应点登机撤离。","objective":"推进跨海长桥，启动天台撤离信标，击退尸潮后到接应点撤离","wavesToClear":4,"safehouse":{"x":0,"z":-32.6,"radius":2.6,"label":"天台撤离点","lines":[{"who":"radio","text":"接应点就在天台停机坪，登机撤离。"},{"who":"leader","text":"最后一程，谁都别倒下。"}]},"specials":["spitter","drafter","pouncer","quiet","giant"],"introLines":[{"who":"leader","text":"最后一程，谁都别倒下。"}],"endLines":[{"who":"radio","text":"全员登船，撤离成功——你们撑到了最后。"}]}]}</script>
 <script>
 /* ============================================================
    尸潮防线 · 写实 3D 第一人称丧尸生存原型
@@ -798,11 +836,12 @@ let obstacles = LEGACY_OBSTACLES;
 let currentMap = null, mapGroup = null, objectiveBeacon = null;
 const objectiveState = { done:false, holdT:0 };
 const MAP_DEFS = {};
+// L4D 式低饱和冷灰 / 脏黄绿：污染、潮湿、死寂的城市色调
 const CHAPTER_TINTS = {
-  ch1: { sky:0x121a24, fog:0x121a24, ground:"#2c333d", wall:"#3a4654", wall2:"#4a5866" },
-  ch2: { sky:0x151a0e, fog:0x151a0e, ground:"#3b3a2c", wall:"#353a28", wall2:"#444a33" },
-  ch3: { sky:0x1a1024, fog:0x1a1024, ground:"#2c2233", wall:"#3a2e44", wall2:"#4a3a58" },
-  ch4: { sky:0x1f1210, fog:0x1f1210, ground:"#3a2a24", wall:"#42302a", wall2:"#54382e" }
+  ch1: { sky:0x90999a, fog:0x8a9496, ground:"#43463f", wall:"#565b54", wall2:"#666a5e" },
+  ch2: { sky:0x6d7561, fog:0x707861, ground:"#494a3c", wall:"#555a45", wall2:"#62654d" },
+  ch3: { sky:0x7b8380, fog:0x7a827e, ground:"#454946", wall:"#575c58", wall2:"#656a63" },
+  ch4: { sky:0x92908a, fog:0x8e8c86, ground:"#4a4740", wall:"#58544c", wall2:"#6a6459" }
 };
 // 旧正方形街道（二三、四章暂用，第一章验收后再逐章替换）
 const LEGACY_MAP = {
@@ -1182,36 +1221,114 @@ function disposeGroup(g){
   });
 }
 function mapTex(color, vary, size){
-  const t = noiseTex(color, vary || 16, size || 32);
-  t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter;
-  return t;
+  // 写实低模：平滑过滤（Linear），去掉 Nearest 的像素马赛克感
+  return noiseTex(color, vary || 16, size || 32);
 }
 function buildingTex(base){
-  const c = document.createElement("canvas"); c.width = c.height = 64;
+  const cacheKey = "bld|" + base;
+  if(NOISE_TEX_CACHE.has(cacheKey)) return NOISE_TEX_CACHE.get(cacheKey);
+  const S = 128;
+  const c = document.createElement("canvas"); c.width = c.height = S;
   const ctx = c.getContext("2d");
-  ctx.fillStyle = base; ctx.fillRect(0, 0, 64, 64);
-  for(let y = 0; y < 64; y += 16){
-    for(let x = 0; x < 64; x += 16){
-      ctx.fillStyle = Math.random() < 0.16 ? "rgba(255,214,140,.32)" : "rgba(8,12,18,.58)";
-      ctx.fillRect(x + 3, y + 4, 10, 8);
+  const col = new THREE.Color(base);
+  ctx.fillStyle = `rgb(${(col.r*255)|0},${(col.g*255)|0},${(col.b*255)|0})`;
+  ctx.fillRect(0, 0, S, S);
+  // 写实的楼层窗格：暗色玻璃 + 少量亮灯窗，带窗框
+  const cols = 4, rows = 6, cw = S/cols, ch = S/rows;
+  for(let r = 0; r < rows; r++){
+    for(let cc = 0; cc < cols; cc++){
+      const wx = cc*cw + cw*0.22, wy = r*ch + ch*0.20, ww = cw*0.56, wh = ch*0.50;
+      ctx.fillStyle = "rgba(8,10,12,.80)";
+      ctx.fillRect(wx-2, wy-2, ww+4, wh+4);
+      const lit = Math.random() < 0.10;
+      ctx.fillStyle = lit ? "rgba(190,156,92,.62)" : (Math.random() < 0.3 ? "rgba(26,32,36,.92)" : "rgba(14,18,22,.94)");
+      ctx.fillRect(wx, wy, ww, wh);
     }
   }
+  // 雨水污痕 / 墙皮脏斑
+  for(let i = 0; i < 30; i++){
+    ctx.fillStyle = `rgba(0,0,0,${0.02 + Math.random()*0.06})`;
+    ctx.fillRect(Math.random()*S, Math.random()*S, 2 + Math.random()*7, 6 + Math.random()*26);
+  }
   const t = new THREE.CanvasTexture(c);
-  t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter;
+  t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter;
   t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace;
+  NOISE_TEX_CACHE.set(cacheKey, t);
   return t;
 }
 function signTexture(text, color){
   const c = document.createElement("canvas"); c.width = 256; c.height = 96;
   const ctx = c.getContext("2d");
-  ctx.fillStyle = "#07160e"; ctx.fillRect(0, 0, 256, 96);
-  ctx.strokeStyle = color || "#57e389"; ctx.lineWidth = 6; ctx.strokeRect(5, 5, 246, 86);
-  ctx.fillStyle = color || "#57e389";
-  ctx.font = "bold 34px 'PingFang SC','Noto Sans SC','Microsoft YaHei',sans-serif";
+  // 深色金属底 + 轻微污渍
+  ctx.fillStyle = "#0c1110"; ctx.fillRect(0, 0, 256, 96);
+  for(let i=0;i<40;i++){
+    ctx.fillStyle = `rgba(${Math.random()<0.5?0:255},${Math.random()<0.5?0:255},${Math.random()<0.5?0:255},${Math.random()*0.05})`;
+    ctx.fillRect(Math.random()*256, Math.random()*96, 2+Math.random()*10, 1+Math.random()*3);
+  }
+  const col = color || "#57e389";
+  ctx.strokeStyle = col; ctx.lineWidth = 4; ctx.strokeRect(6, 6, 244, 84);
+  ctx.fillStyle = col;
+  ctx.font = "bold 30px 'PingFang SC','Noto Sans SC','Microsoft YaHei',sans-serif";
   ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.shadowColor = col; ctx.shadowBlur = 10;
   ctx.fillText(text, 128, 50);
+  ctx.shadowBlur = 0;
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+// 柔和光晕贴图：路灯光圈 / 应急灯辉光，程序化径向渐变，无外部资源
+let _glowTexCache = null;
+function glowTex(){
+  if(_glowTexCache) return _glowTexCache;
+  const c = document.createElement("canvas"); c.width = c.height = 64;
+  const ctx = c.getContext("2d");
+  const g = ctx.createRadialGradient(32,32,0,32,32,32);
+  g.addColorStop(0, "rgba(255,255,255,1)");
+  g.addColorStop(0.25, "rgba(255,255,255,.55)");
+  g.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.fillStyle = g; ctx.fillRect(0,0,64,64);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  _glowTexCache = t;
+  return t;
+}
+function addGlowSprite(parent, color, size, x, y, z, opacity){
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: glowTex(), color, transparent:true, opacity: opacity != null ? opacity : 0.6,
+    depthWrite:false, blending:THREE.AdditiveBlending }));
+  s.scale.set(size, size, 1); s.position.set(x, y, z);
+  parent.add(s); return s;
+}
+// 血迹贴花贴图：不规则溅射 + 干涸暗边，透明背景
+let _bloodTexCache = null;
+function bloodTex(){
+  if(_bloodTexCache) return _bloodTexCache;
+  const S = 128;
+  const c = document.createElement("canvas"); c.width = c.height = S;
+  const ctx = c.getContext("2d");
+  ctx.clearRect(0,0,S,S);
+  const cx = S/2, cy = S/2;
+  // 主体不规则血泊
+  ctx.fillStyle = "rgba(74,10,10,.92)";
+  ctx.beginPath();
+  for(let i=0;i<=28;i++){
+    const a = i/28*Math.PI*2;
+    const rr = 34 + Math.sin(a*3+1)*7 + Math.sin(a*7)*4 + Math.random()*4;
+    const x = cx + Math.cos(a)*rr, y = cy + Math.sin(a)*rr*0.86;
+    if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+  }
+  ctx.closePath(); ctx.fill();
+  // 外圈溅射点
+  for(let i=0;i<34;i++){
+    const a = Math.random()*Math.PI*2, d = 30 + Math.random()*42;
+    const r = 1.2 + Math.random()*4;
+    ctx.fillStyle = `rgba(${70+Math.random()*20|0},10,10,${0.5+Math.random()*0.4})`;
+    ctx.beginPath(); ctx.arc(cx+Math.cos(a)*d, cy+Math.sin(a)*d*0.9, r, 0, Math.PI*2); ctx.fill();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  _bloodTexCache = t;
   return t;
 }
 function randomPointInMap(def){
@@ -1283,10 +1400,12 @@ function buildMap(def){
   const g = new THREE.Group(); mapGroup = g; scene.add(g);
   const add = m => { g.add(m); return m; };
   const pal = def.palette || {};
+  // 低画质档减少纯装饰物（不影响碰撞/玩法），降低 draw call 照顾 K30/Y700
+  const DETAIL = effectiveQuality() !== "low";
 
   // 环境色调
   if(pal.sky != null){ scene.background = new THREE.Color(pal.sky); }
-  if(pal.fog != null){ scene.fog = new THREE.Fog(pal.fog, 14, 86); }
+  if(pal.fog != null){ scene.fog = new THREE.Fog(pal.fog, 16, 74); }
 
   // 地面
   const groundTex = mapTex(pal.ground || "#474136", 24); groundTex.repeat.set(14, 14);
@@ -1311,21 +1430,24 @@ function buildMap(def){
     m.position.set(x, 2.3, z); m.castShadow = true; m.receiveShadow = true; add(m);
   });
 
-  // 障碍物（碰撞表与视觉一一对应）
+  // 障碍物（碰撞表与视觉一一对应）——写实低模材质：混凝土/锈蚀/脏污
   const matBuilding = new THREE.MeshLambertMaterial({ map: buildingTex(pal.wall || "#3a4654") });
   const matBuilding2 = new THREE.MeshLambertMaterial({ map: buildingTex(pal.wall2 || "#4a5866") });
   const matRock = new THREE.MeshLambertMaterial({ map: mapTex(pal.wall || "#3a3a3a", 18) });
   const matWall = new THREE.MeshLambertMaterial({ map: mapTex(pal.wall2 || pal.wall || "#4a4a4a", 16) });
-  const matShelf = new THREE.MeshLambertMaterial({ map: mapTex("#5a3f4a", 16) });
-  const matWater = new THREE.MeshLambertMaterial({ color:0x102438 });
-  const matRuin = new THREE.MeshLambertMaterial({ map: mapTex("#5a5348", 20) });
-  const matBarrier = new THREE.MeshLambertMaterial({ map: mapTex("#6a665e", 14) });
-  const matCar = new THREE.MeshLambertMaterial({ map: mapTex("#3a3f46", 16) });
-  const matGlass = new THREE.MeshLambertMaterial({ color:0x1a222b });
-  const matPillar = new THREE.MeshLambertMaterial({ map: mapTex("#6a6a64", 14) });
-  const matBarrel = new THREE.MeshLambertMaterial({ map: mapTex("#4a4a3a", 16) });
-  const matCrate = new THREE.MeshLambertMaterial({ map: mapTex("#5c4a34", 22) });
-  const matPole = new THREE.MeshLambertMaterial({ color:0x33363c });
+  const matShelf = new THREE.MeshLambertMaterial({ map: mapTex("#5a4638", 16) });
+  const matWater = new THREE.MeshLambertMaterial({ color:0x18251f });
+  const matRuin = new THREE.MeshLambertMaterial({ map: mapTex("#6a6154", 22) });
+  const matBarrier = new THREE.MeshLambertMaterial({ map: mapTex("#8a8478", 14) });
+  const matCarBody = new THREE.MeshLambertMaterial({ map: mapTex("#4a5158", 18) });
+  const matCarRust = new THREE.MeshLambertMaterial({ map: mapTex("#5e4536", 20) });
+  const matGlass = new THREE.MeshLambertMaterial({ color:0x121a1e });
+  const matTire = new THREE.MeshLambertMaterial({ color:0x14161a });
+  const matPillar = new THREE.MeshLambertMaterial({ map: mapTex("#7a7a70", 14) });
+  const matBarrel = new THREE.MeshLambertMaterial({ map: mapTex("#5a4a36", 16) });
+  const matBarrelRust = new THREE.MeshLambertMaterial({ map: mapTex("#6e3f2a", 18) });
+  const matCrate = new THREE.MeshLambertMaterial({ map: mapTex("#6b5538", 22) });
+  const matPole = new THREE.MeshLambertMaterial({ color:0x2b2e33 });
   const matBulb = new THREE.MeshBasicMaterial({ color:0xffe2b0 });
 
   obstacles.forEach(o=>{
@@ -1365,32 +1487,61 @@ function buildMap(def){
     }
     let m;
     if(o.render === "ruin"){
+      // 破损混凝土残垣：主体 + 参差的断口块
       const h = 2.4 + Math.abs((o.z*7 + o.x*13) % 10)/10 * 1.4;
       m = new THREE.Mesh(new THREE.BoxGeometry(o.hw*2, h, o.hd*2), matRuin);
-      m.position.set(o.x, h/2, o.z);
+      m.position.set(o.x, h/2, o.z); m.castShadow = true; m.receiveShadow = true; add(m);
+      const segs = DETAIL ? Math.max(2, Math.round(o.hw*2)) : 0;
+      for(let k=0;k<segs;k++){
+        const cw = o.hw*2/segs, cx = o.x - o.hw + cw*(k+0.5);
+        const th = 0.25 + Math.abs(Math.sin(o.x*3 + k*2.3))*0.7;
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(cw*0.94, th, o.hd*2*0.9), matRuin);
+        cap.position.set(cx, h + th*0.35, o.z); cap.rotation.z = (Math.random()-0.5)*0.12;
+        cap.castShadow = true; add(cap);
+      }
+      return;
     } else if(o.render === "barrier"){
+      // 水泥路障 + 反光警示条
       m = new THREE.Mesh(new THREE.BoxGeometry(o.hw*2, 0.9, o.hd*2), matBarrier);
-      m.position.set(o.x, 0.45, o.z);
+      m.position.set(o.x, 0.45, o.z); m.castShadow = true; m.receiveShadow = true; add(m);
+      const stripeMat = new THREE.MeshBasicMaterial({ color:0xb8a13a });
+      for(let k=-1;k<=1 && DETAIL;k++){
+        const st = new THREE.Mesh(new THREE.BoxGeometry(o.hw*2*0.28, 0.14, o.hd*2*1.02), stripeMat);
+        st.position.set(o.x + k*o.hw*0.55, 0.62, o.z); st.rotation.z = 0.28; add(st);
+      }
+      return;
     } else if(o.render === "car"){
-      const body = new THREE.Mesh(new THREE.BoxGeometry(o.hw*2, 1.3, o.hd*2), matCar);
-      body.position.set(o.x, 0.65, o.z);
+      // 报废车：车身 + 车顶 + 四轮 + 破窗，锈迹车身，尺寸贴合碰撞盒
+      const body = new THREE.Mesh(new THREE.BoxGeometry(o.hw*2, 0.75, o.hd*2), matCarBody);
+      body.position.set(o.x, 0.62, o.z);
       body.castShadow = true; body.receiveShadow = true; add(body);
-      const cab = new THREE.Mesh(new THREE.BoxGeometry(o.hw*1.5, 0.55, o.hd*1.1), matGlass);
-      cab.position.set(o.x, 1.55, o.z);
-      cab.castShadow = true; add(cab);
+      const cab = new THREE.Mesh(new THREE.BoxGeometry(o.hw*1.55, 0.6, o.hd*1.05), matCarRust);
+      cab.position.set(o.x, 1.28, o.z); cab.castShadow = true; add(cab);
+      const win = new THREE.Mesh(new THREE.BoxGeometry(o.hw*1.42, 0.42, o.hd*0.92), matGlass);
+      win.position.set(o.x, 1.36, o.z); add(win);
+      const wx = o.hw*0.92, wz = o.hd*0.66;
+      (DETAIL ? [[-1,-1],[-1,1],[1,-1],[1,1]] : [[-1,-1],[1,1]]).forEach(([sx,sz])=>{
+        const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.34,0.34,0.24,12), matTire);
+        wheel.rotation.x = Math.PI/2;
+        wheel.position.set(o.x + sx*wx, 0.34, o.z + sz*wz);
+        wheel.castShadow = true; add(wheel);
+      });
       return;
     } else if(o.render === "pillar"){
-      m = new THREE.Mesh(new THREE.BoxGeometry(0.9, 3.0, 0.9), matPillar);
+      m = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.56, 3.0, 10), matPillar);
       m.position.set(o.x, 1.5, o.z);
     } else if(o.render === "lamp"){
-      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 4.2, 8), matPole);
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.13, 4.2, 8), matPole);
       pole.position.set(o.x, 2.1, o.z); pole.castShadow = true; add(pole);
       const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), matBulb);
       bulb.position.set(o.x, 4.2, o.z); add(bulb);
+      addGlowSprite(g, 0xffcf82, 2.2, o.x, 4.2, o.z, 0.5);
       return;
     } else if(o.render === "barrel"){
-      m = new THREE.Mesh(new THREE.CylinderGeometry(o.r, o.r, 0.9, 14), matBarrel);
+      m = new THREE.Mesh(new THREE.CylinderGeometry(o.r, o.r, 0.9, 14), Math.random()<0.4?matBarrelRust:matBarrel);
       m.position.set(o.x, 0.45, o.z);
+      const band = new THREE.Mesh(new THREE.CylinderGeometry(o.r*1.02, o.r*1.02, 0.09, 14), matBarrelRust);
+      band.position.set(o.x, 0.66, o.z); add(band);
     } else {
       const cw2 = o.kind === "rect" ? o.hw*2 : 1.4, cd2 = o.kind === "rect" ? o.hd*2 : 1.4;
       m = new THREE.Mesh(new THREE.BoxGeometry(cw2, 1.4, cd2), matCrate);
@@ -1401,7 +1552,7 @@ function buildMap(def){
 
   // 散落杂物
   const debrisMat = new THREE.MeshLambertMaterial({ map: mapTex("#3a3a38", 16) });
-  for(let i = 0; i < 26; i++){
+  for(let i = 0; i < (DETAIL ? 26 : 12); i++){
     const p = randomPointInMap(def); if(!p) continue;
     const h = 0.15 + Math.random()*0.35;
     const d = new THREE.Mesh(new THREE.BoxGeometry(0.3 + Math.random()*0.5, h, 0.3 + Math.random()*0.5), debrisMat);
@@ -1409,12 +1560,32 @@ function buildMap(def){
     add(d);
   }
 
-  // 血迹 / 污渍
-  const bloodMat = new THREE.MeshLambertMaterial({ color:0x521a1a, transparent:true, opacity:0.72 });
-  for(let i = 0; i < 20; i++){
+  // 血迹贴花：不规则溅射纹理，随机旋转/大小
+  const bloodMat = new THREE.MeshBasicMaterial({ map: bloodTex(), transparent:true, opacity:0.8, depthWrite:false });
+  for(let i = 0; i < (DETAIL ? 22 : 10); i++){
     const p = randomPointInMap(def); if(!p) continue;
-    const b = new THREE.Mesh(new THREE.CircleGeometry(0.3 + Math.random()*0.55, 10), bloodMat);
-    b.rotation.x = -Math.PI/2; b.position.set(p.x, 0.035, p.z); add(b);
+    const s = 0.7 + Math.random()*1.3;
+    const b = new THREE.Mesh(new THREE.PlaneGeometry(s, s), bloodMat);
+    b.rotation.x = -Math.PI/2; b.rotation.z = Math.random()*Math.PI*2;
+    b.position.set(p.x, 0.036, p.z); add(b);
+  }
+  // 墙面涂鸦：破损街区上的喷漆痕迹（暗色，低对比）
+  const graffitiColors = ["#5a6a58","#6a5a4a","#4a5a6a","#6a4a4a"];
+  for(let i = 0; i < (DETAIL ? 6 : 2); i++){
+    const p = randomPointInMap(def); if(!p) continue;
+    const gc = document.createElement("canvas"); gc.width = 128; gc.height = 64;
+    const gx = gc.getContext("2d");
+    gx.strokeStyle = graffitiColors[i % graffitiColors.length];
+    gx.lineWidth = 6; gx.lineCap = "round"; gx.globalAlpha = 0.55;
+    gx.beginPath();
+    gx.moveTo(12, 44); gx.quadraticCurveTo(40, 10, 70, 40);
+    gx.quadraticCurveTo(96, 62, 118, 22); gx.stroke();
+    gx.beginPath(); gx.moveTo(24, 20); gx.lineTo(46, 52); gx.stroke();
+    const gt = new THREE.CanvasTexture(gc); gt.colorSpace = THREE.SRGBColorSpace;
+    const gm = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.2),
+      new THREE.MeshBasicMaterial({ map: gt, transparent:true, depthWrite:false, side:THREE.DoubleSide }));
+    gm.position.set(p.x, 1.2 + Math.random()*0.8, p.z);
+    gm.rotation.y = Math.random()*Math.PI*2; add(gm);
   }
 
   // 街灯 / 环境点光
@@ -1432,6 +1603,7 @@ function buildMap(def){
     const dot = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 6),
       new THREE.MeshBasicMaterial({ color: l.color || 0xff5a4a }));
     dot.position.set(l.x, l.h || 2.6, l.z); add(dot);
+    addGlowSprite(g, l.color || 0xff5a4a, 1.8, l.x, l.h || 2.6, l.z, 0.45);
   });
 
   // 安全出口 / 涂鸦指示牌
@@ -1455,14 +1627,21 @@ function buildMap(def){
   const postR = new THREE.Mesh(new THREE.BoxGeometry(0.5, 3.2, 0.6), frameMat); postR.position.set( 1.6, 1.6, 0);
   const lintel = new THREE.Mesh(new THREE.BoxGeometry(3.7, 0.5, 0.6), frameMat); lintel.position.set(0, 3.0, 0);
   doorGroup.add(postL, postR, lintel);
-  const panelMat = new THREE.MeshLambertMaterial({ color:0x3a4a5a, map: mapTex("#3a4a5a", 14) });
+  const panelMat = new THREE.MeshLambertMaterial({ color:0x4a524c, map: mapTex("#4a524c", 14) });
   const panel = new THREE.Mesh(new THREE.BoxGeometry(3.0, 2.7, 0.18), panelMat);
   panel.position.set(0, 1.35, 0); doorGroup.add(panel);
-  const doorLamp = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8),
+  // 金属门横向加强筋
+  const ribMat = new THREE.MeshLambertMaterial({ color:0x333a36, map: mapTex("#333a36", 12) });
+  for(let k=0;k<4;k++){
+    const rib = new THREE.Mesh(new THREE.BoxGeometry(2.9, 0.10, 0.06), ribMat);
+    rib.position.set(0, 0.45 + k*0.62, 0.12); doorGroup.add(rib);
+  }
+  const doorLamp = new THREE.Mesh(new THREE.SphereGeometry(0.20, 10, 8),
     new THREE.MeshBasicMaterial({ color:0xff5a4a }));
   doorLamp.position.set(0, 3.4, 0); doorGroup.add(doorLamp);
+  const doorGlow = addGlowSprite(doorGroup, 0xff5a4a, 1.5, 0, 3.4, 0, 0.7);
   add(doorGroup);
-  safeDoor.group = doorGroup; safeDoor.panel = panel; safeDoor.lamp = doorLamp;
+  safeDoor.group = doorGroup; safeDoor.panel = panel; safeDoor.lamp = doorLamp; safeDoor.glow = doorGlow;
   // 安全撤离圈：终点安全区地上的发光圆圈（红色锁定 / 绿色可进入）
   const exR = sh.radius || 2.4;
   extractOpen = false;
@@ -2322,23 +2501,35 @@ const BOX_MAT_CACHE = new Map();
 function noiseTex(base, vary=20, size=32){
   const cacheKey = String(base) + "|" + vary + "|" + size;
   if(NOISE_TEX_CACHE.has(cacheKey)) return NOISE_TEX_CACHE.get(cacheKey);
-  const c = document.createElement("canvas"); c.width = c.height = size;
+  const S = 64; // 固定较高分辨率 + 平滑过滤，消除像素马赛克
+  const c = document.createElement("canvas"); c.width = c.height = S;
   const ctx = c.getContext("2d");
   const col = new THREE.Color(base);
-  for(let y=0;y<size;y++) for(let x=0;x<size;x++){
-    const v = (Math.random()-0.5)*vary;
-    const r = Math.max(0,Math.min(255,col.r*255+v));
-    const g = Math.max(0,Math.min(255,col.g*255+v));
-    const b = Math.max(0,Math.min(255,col.b*255+v));
-    ctx.fillStyle = `rgb(${r|0},${g|0},${b|0})`;
-    ctx.fillRect(x,y,1,1);
+  const R = col.r*255, G = col.g*255, B = col.b*255;
+  ctx.fillStyle = `rgb(${R|0},${G|0},${B|0})`; ctx.fillRect(0,0,S,S);
+  // 低频云雾脏斑：柔和径向渐变叠出水泥/沥青/皮肤的自然明暗，而非方块噪点
+  const blobs = 9 + (size > 24 ? 5 : 0);
+  for(let i = 0; i < blobs; i++){
+    const bx = Math.random()*S, by = Math.random()*S, br = 6 + Math.random()*20;
+    const dark = Math.random() < 0.55;
+    const a = (0.05 + Math.random()*0.10) * (vary/20);
+    const grd = ctx.createRadialGradient(bx, by, 0, bx, by, br);
+    grd.addColorStop(0, dark ? `rgba(0,0,0,${a})` : `rgba(255,255,255,${a*0.7})`);
+    grd.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = grd; ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI*2); ctx.fill();
   }
-  for(let i=0;i<10;i++){
-    ctx.fillStyle = `rgba(0,0,0,${0.05+Math.random()*0.08})`;
-    ctx.fillRect(Math.random()*size, Math.random()*size, 3+Math.random()*6, 3+Math.random()*6);
+  // 细颗粒（低幅度）：保留一点粗糙质感但不糊成像素块
+  const img = ctx.getImageData(0,0,S,S), d = img.data;
+  const amp = vary*0.16;
+  for(let i = 0; i < d.length; i += 4){
+    const v = (Math.random()-0.5)*amp;
+    d[i] = Math.max(0,Math.min(255,d[i]+v));
+    d[i+1] = Math.max(0,Math.min(255,d[i+1]+v));
+    d[i+2] = Math.max(0,Math.min(255,d[i+2]+v));
   }
+  ctx.putImageData(img,0,0);
   const t = new THREE.CanvasTexture(c);
-  t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearFilter;
+  t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter;
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.colorSpace = THREE.SRGBColorSpace;
   NOISE_TEX_CACHE.set(cacheKey, t);
@@ -2401,8 +2592,8 @@ function bulletLineBlocked(x1, z1, x2, z2, radius, eyeY){
 // ---------- 场景搭建 ----------
 function buildScene(){
   scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x14161c);
-  scene.fog = new THREE.Fog(0x14161c, 14, 86);
+  scene.background = new THREE.Color(0x8a9496);
+  scene.fog = new THREE.Fog(0x8a9496, 16, 74);
 
   camera = new THREE.PerspectiveCamera(settings.fov, innerWidth/innerHeight, 0.1, 100);
   camera.rotation.order = "YXZ";
@@ -2416,10 +2607,11 @@ function buildScene(){
   renderer.domElement.style.height = "100%";
   $("game").appendChild(renderer.domElement);
 
-  // 灯光：半球环境光 + 暖色主光(投影) + 冷暖点光
-  scene.add(new THREE.HemisphereLight(0x9aa4c0, 0x4a3f32, 1.65));
-  scene.add(new THREE.AmbientLight(0x666a80, 1.15));
-  const dir = new THREE.DirectionalLight(0xffe6cc, 1.9);
+  // L4D 式阴天城市：冷灰漫射环境 + 低角度冷日光投影 + 暖钠灯点缀。
+  // 环境光略降但不死黑，保证手机端能读清敌人轮廓。
+  scene.add(new THREE.HemisphereLight(0xc4ccd0, 0x585a4e, 2.05));
+  scene.add(new THREE.AmbientLight(0x80867c, 1.02));
+  const dir = new THREE.DirectionalLight(0xd8dfe0, 1.35);
   dirLight = dir; // 暴露给画质档位动态切换
   dir.position.set(10, 16, 6);
   dir.castShadow = (effectiveQuality() !== "low");
@@ -2430,18 +2622,22 @@ function buildScene(){
   dir.shadow.camera.far = 90;
   scene.add(dir);
   // 冷色侧逆光：勾出墙体与掩体边缘轮廓
-  const rim = new THREE.DirectionalLight(0x88aaff, 0.7);
+  const rim = new THREE.DirectionalLight(0x9fb4d0, 0.5);
   rim.position.set(-12, 8, -10);
   scene.add(rim);
-  // 昏黄街灯：主街前后两盏暖光 + 灯杆
-  const lampPoleMat = new THREE.MeshLambertMaterial({ color:0x33363c });
+  // 昏黄钠灯：主街两盏暖光 + 灯杆 + 路灯光晕
+  const lampPoleMat = new THREE.MeshLambertMaterial({ color:0x2e312f });
   [[8.5,-7],[-8.5,10]].forEach(([lx,lz])=>{
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.11,4.2,10), lampPoleMat);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.13,4.2,10), lampPoleMat);
     pole.position.set(lx, 2.1, lz); pole.castShadow = true; scene.add(pole);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10),
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.9,0.08,0.08), lampPoleMat);
+    arm.position.set(lx + (lx>0?-0.4:0.4), 4.15, lz); scene.add(arm);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 10),
       new THREE.MeshBasicMaterial({ color:0xffd98a }));
     head.position.set(lx, 4.2, lz); scene.add(head);
-    const pl = new THREE.PointLight(0xffc988, 0.85, 16);
+    // 路灯辉光
+    addGlowSprite(scene, 0xffcf82, 2.6, lx, 4.2, lz, 0.55);
+    const pl = new THREE.PointLight(0xffc070, 1.05, 18);
     pl.position.set(lx, 4.0, lz); scene.add(pl);
   });
   const coldL = new THREE.PointLight(0x5577dd, 0.3, 16);
@@ -2488,6 +2684,12 @@ function buildScene(){
   // 抛壳口 + 拉机柄（侧面细节）
   gPart(new THREE.BoxGeometry(0.004,0.04,0.10), gm.poly,   0.312,-0.16,-0.44);
   gPart(new THREE.BoxGeometry(0.02,0.016,0.03), gm.steelL, 0.326,-0.15,-0.40);
+  // 战术红点瞄具（低模）+ 微弱红色光点
+  gPart(new THREE.BoxGeometry(0.05,0.05,0.11), gm.poly, 0.26,-0.055,-0.52);
+  gPart(new THREE.CylinderGeometry(0.032,0.032,0.10,10), gm.steel, 0.26,-0.03,-0.53, Math.PI/2,0,0);
+  const rd = new THREE.Mesh(new THREE.SphereGeometry(0.007,6,4),
+    new THREE.MeshBasicMaterial({ color:0xff4030 }));
+  rd.position.set(0.26,-0.03,-0.585); viewGun.add(rd);
   // 专属补光：跟随枪身，只照亮近处枪械，保证金属高光稳定
   const gunLight = new THREE.PointLight(0xe8f0ff, 2.3, 1.9, 2);
   gunLight.position.set(0.44,0.16,-0.52);
@@ -2536,12 +2738,12 @@ function box(w,h,d,color,map){
 
 // 6 种丧尸类型：皮肤/衣服/体型/血量/速度/伤害/生成权重
 const ZOMBIE_TYPES = [
-  { skin:"#6b7a5a", cloth:"#4a4038", sx:1.00, sy:1.00, hpMul:1.00, speedMul:1.00, dmg:8,  dmgAlly:10, weight:40 }, // 普通
-  { skin:"#8a9a5a", cloth:"#5a5238", sx:0.90, sy:0.95, hpMul:0.70, speedMul:1.45, dmg:6,  dmgAlly:8,  weight:18 }, // 迅捷
-  { skin:"#5a6a4a", cloth:"#3e3a30", sx:1.25, sy:1.12, hpMul:1.80, speedMul:0.75, dmg:12, dmgAlly:14, weight:15 }, // 壮汉
-  { skin:"#7a8a8a", cloth:"#464640", sx:0.80, sy:0.88, hpMul:0.60, speedMul:0.85, dmg:5,  dmgAlly:6,  weight:12 }, // 孱弱
-  { skin:"#9a8a5a", cloth:"#554a3a", sx:0.85, sy:1.05, hpMul:0.55, speedMul:1.70, dmg:5,  dmgAlly:7,  weight:9  }, // 狂奔
-  { skin:"#4a5a3a", cloth:"#2e2a26", sx:1.45, sy:1.22, hpMul:3.00, speedMul:0.60, dmg:16, dmgAlly:18, weight:6  }, // 重装
+  { skin:"#9aa08c", cloth:"#52493f", sx:1.00, sy:1.00, hpMul:1.00, speedMul:1.00, dmg:8,  dmgAlly:10, weight:40 }, // 普通：苍白灰绿
+  { skin:"#aeb49a", cloth:"#5f5641", sx:0.90, sy:0.95, hpMul:0.70, speedMul:1.45, dmg:6,  dmgAlly:8,  weight:18 }, // 迅捷：病态黄白
+  { skin:"#868f78", cloth:"#413a30", sx:1.25, sy:1.12, hpMul:1.80, speedMul:0.75, dmg:12, dmgAlly:14, weight:15 }, // 壮汉
+  { skin:"#b2b6ab", cloth:"#4d4d46", sx:0.80, sy:0.88, hpMul:0.60, speedMul:0.85, dmg:5,  dmgAlly:6,  weight:12 }, // 孱弱：灰白
+  { skin:"#b7ac8c", cloth:"#5a4e3c", sx:0.85, sy:1.05, hpMul:0.55, speedMul:1.70, dmg:5,  dmgAlly:7,  weight:9  }, // 狂奔
+  { skin:"#77806a", cloth:"#33302a", sx:1.45, sy:1.22, hpMul:3.00, speedMul:0.60, dmg:16, dmgAlly:18, weight:6  }, // 重装
 ];
 function pickZombieType(){
   const total = ZOMBIE_TYPES.reduce((s,t)=>s+t.weight, 0);
@@ -2551,20 +2753,87 @@ function pickZombieType(){
 }
 
 let zombieSepId = 0; // 丧尸分离去重的稳定递增 id
+// 复用几何/材质缓存，控制 draw call（手机端性能关键）
+const ZGEO = {};
+function zgeo(key, make){ if(!ZGEO[key]) ZGEO[key] = make(); return ZGEO[key]; }
+function zmat(color, map){
+  const k = String(color) + "|" + (map ? map.uuid : "");
+  let m = BOX_MAT_CACHE.get(k);
+  if(!m){ m = new THREE.MeshLambertMaterial({ color, map: map || null }); BOX_MAT_CACHE.set(k, m); }
+  return m;
+}
+// 丧尸皮肤：带极弱自发光，暗处仍能看清轮廓（L4D 敌人可读性），不改变的伤害/命中
+function zskin(color, map){
+  const k = "sk|" + String(color) + "|" + (map ? map.uuid : "");
+  let m = BOX_MAT_CACHE.get(k);
+  if(!m){
+    const c = new THREE.Color(color);
+    m = new THREE.MeshLambertMaterial({ color, map: map || null,
+      emissive: new THREE.Color(c.r*0.10, c.g*0.10, c.b*0.09) });
+    BOX_MAT_CACHE.set(k, m);
+  }
+  return m;
+}
 function buildZombie(type){
   type = type || pickZombieType();
   const g = new THREE.Group();
   const skinTex = noiseTex(type.skin, 16);
   const clothTex = noiseTex(type.cloth, 16);
+  const bloodTexZ = noiseTex("#4a1412", 14);
   const sx = type.sx, sy = type.sy;
-  const body = box(0.60*sx, 0.85*sy, 0.34*sx, type.cloth, clothTex); body.position.y = 0.95*sy; g.add(body);
-  const chest = box(0.50*sx, 0.30*sy, 0.30*sx, type.cloth, clothTex); chest.position.y = 1.25*sy; g.add(chest);
-  const head = box(0.44*sx, 0.44*sx, 0.44*sx, type.skin, skinTex); head.position.y = 1.62*sy; g.add(head);
-  const snout = box(0.18*sx, 0.16*sx, 0.16*sx, type.skin, skinTex); snout.position.set(0, 1.58*sy, 0.28*sx); g.add(snout);
-  const armL = box(0.15*sx, 0.70*sy, 0.15*sx, type.skin, skinTex); armL.position.set(-0.42*sx, 1.05*sy, 0.1); armL.rotation.x = -0.5; g.add(armL);
-  const armR = box(0.15*sx, 0.70*sy, 0.15*sx, type.skin, skinTex); armR.position.set( 0.42*sx, 1.05*sy, 0.1); armR.rotation.x = -0.5; g.add(armR);
-  const legL = box(0.20*sx, 0.55*sy, 0.20*sx, type.cloth, clothTex); legL.position.set(-0.17*sx, 0.28*sy, 0); g.add(legL);
-  const legR = box(0.20*sx, 0.55*sy, 0.20*sx, type.cloth, clothTex); legR.position.set( 0.17*sx, 0.28*sy, 0); g.add(legR);
+  const skin = zskin(type.skin, skinTex), cloth = zmat(type.cloth, clothTex), blood = zmat(0x5a1e1a, bloodTexZ);
+  const boxG = (w,h,d) => zgeo("b"+w+"_"+h+"_"+d, ()=>new THREE.BoxGeometry(w,h,d));
+  const sphG = (r) => zgeo("s"+r, ()=>new THREE.SphereGeometry(r, 8, 6));
+  const addM = (geo, mat, px,py,pz, rx=0,ry=0,rz=0) => {
+    const m = new THREE.Mesh(geo, mat); m.position.set(px,py,pz); m.rotation.set(rx,ry,rz);
+    m.castShadow = true; g.add(m); return m;
+  };
+  const ab = type.ability || "";
+  const sid = type.special && type.special.id ? type.special.id : "";
+
+  // 躯干：佝偻前倾的写实比例（低模方块 + 肩/髋收窄）
+  const torso = addM(boxG(0.56*sx,0.78*sy,0.32*sx), cloth, 0, 0.98*sy, 0, 0.20);
+  addM(boxG(0.50*sx,0.26*sy,0.30*sx), cloth, 0, 1.34*sy, 0.04*sx, 0.20);       // 肩胸
+  // 破烂衣摆 / 血污
+  addM(boxG(0.58*sx,0.20*sy,0.34*sx), blood, 0, 0.66*sy, 0.02*sx, 0.2);
+  // 头 + 前伸的下颌 + 凹陷眼窝
+  const head = addM(sphG(0.25*sx), skin, 0, 1.62*sy, 0.06*sx);
+  head.scale.set(1, 1.05, 1.05);
+  addM(boxG(0.20*sx,0.12*sx,0.16*sx), skin, 0, 1.55*sy, 0.30*sx);              // 吻部前突
+  const eyeMat = zmat(0x140c0c, null);
+  addM(boxG(0.07*sx,0.045*sx,0.02*sx), eyeMat, -0.10*sx, 1.66*sy, 0.27*sx);
+  addM(boxG(0.07*sx,0.045*sx,0.02*sx), eyeMat,  0.10*sx, 1.66*sy, 0.27*sx);
+  // 手臂：垂前、微张（动画只改 rotation.x，基准 -0.5）
+  const armLen = (ab === "drag" ? 0.92 : 0.70) * sy;
+  const armL = addM(boxG(0.14*sx,armLen,0.14*sx), skin, -0.40*sx, 1.02*sy, 0.10, -0.5);
+  const armR = addM(boxG(0.14*sx,armLen,0.14*sx), skin,  0.40*sx, 1.02*sy, 0.10, -0.5);
+  // 腿
+  const legL = addM(boxG(0.19*sx,0.56*sy,0.19*sx), cloth, -0.17*sx, 0.30*sy, 0);
+  const legR = addM(boxG(0.19*sx,0.56*sy,0.19*sx), cloth,  0.17*sx, 0.30*sy, 0);
+
+  // ===== 特感轮廓区分（L4D 特征）=====
+  if(ab === "spit" || sid === "spitter"){
+    // 喷吐者：膨大的腹部与喉囊，酸绿色，鼓胀轮廓
+    addM(sphG(0.34*sx), zmat("#6e7a3a", skinTex), 0, 0.92*sy, 0.16*sx).scale.set(1.1,0.95,1.15);
+    addM(sphG(0.16*sx), zmat("#7d8a46", skinTex), 0, 1.52*sy, 0.32*sx); // 喉囊
+  } else if(ab === "tank" || sid === "giant"){
+    // 重装巨怪：宽肩厚背、粗壮四肢、隆起背部
+    torso.scale.set(1.25, 1.05, 1.25);
+    addM(boxG(0.20*sx,0.78*sy,0.20*sx), skin, -0.52*sx, 1.0*sy, 0.10, -0.3);
+    addM(boxG(0.20*sx,0.78*sy,0.20*sx), skin,  0.52*sx, 1.02*sy, 0.10, -0.3);
+    addM(sphG(0.18*sx), blood, 0, 1.34*sy, 0.18*sx);
+  } else if(ab === "pounce"){
+    // 扑跃者：更前倾、四肢细长、背部弓起
+    g.children.forEach(c=>{ c.rotation.x += 0.16; });
+    addM(boxG(0.10*sx,0.62*sy,0.10*sx), skin, -0.40*sx, 0.72*sy, 0.28, -0.9);
+    addM(boxG(0.10*sx,0.62*sy,0.10*sx), skin,  0.40*sx, 0.72*sy, 0.28, -0.9);
+  } else if(ab === "stealth"){
+    // 静默者：瘦长、暗色、肩窄
+    torso.scale.set(0.82, 1.08, 0.82); head.scale.set(0.85,1.1,0.9);
+  } else if(ab === "drag"){
+    // 拖拽者：长臂 + 前倾肩背（长臂已在 armLen）
+    torso.rotation.x = 0.42;
+  }
 
   // 记录基础材质；隐身会单独改透明度，必须给它独立材质
   if(type.ability === "stealth"){
@@ -2613,12 +2882,39 @@ function buildZombie(type){
 function buildAlly(cfg){
   const g = new THREE.Group();
   const shirtTex = noiseTex(cfg.color, 14);
-  const skinTex = noiseTex("#e0b98f", 12);
-  const sx = cfg.role === "tank" ? 1.15 : 1.0;
-  const body = box(0.6*sx,0.85*sx,0.34*sx, cfg.color, shirtTex); body.position.y = 0.95*sx; g.add(body);
-  const head = box(0.44,0.44,0.44, 0xe0b98f, skinTex); head.position.y = 1.6*sx; g.add(head);
-  const legL = box(0.2,0.55,0.2,0x2c3550); legL.position.set(-0.17,0.28,0); g.add(legL);
-  const legR = box(0.2,0.55,0.2,0x2c3550); legR.position.set( 0.17,0.28,0); g.add(legR);
+  const skinTex = noiseTex("#d9b08c", 12);
+  const sx = cfg.role === "tank" ? 1.18 : 1.0;
+  const cloth = zmat(cfg.color, shirtTex), skin = zmat(0xd9b08c, skinTex);
+  const gearMat = zmat(0x2f3536, noiseTex("#2f3536", 10));    // 战术背心 / 装备
+  const pantsMat = zmat(0x3a3f36, noiseTex("#3a3f36", 10));
+  const bg = (w,h,d) => zgeo("b"+w+"_"+h+"_"+d, ()=>new THREE.BoxGeometry(w,h,d));
+  const am = (geo, mat, px,py,pz, rx=0,ry=0,rz=0) => {
+    const m = new THREE.Mesh(geo, mat); m.position.set(px,py,pz); m.rotation.set(rx,ry,rz);
+    m.castShadow = true; g.add(m); return m;
+  };
+  // 躯干 + 战术背心 + 胸挂弹匣袋
+  am(bg(0.56*sx,0.80*sx,0.32*sx), cloth, 0, 0.98*sx, 0);
+  am(bg(0.54*sx,0.52*sx,0.36*sx), gearMat, 0, 1.02*sx, 0.01);
+  for(let k=-1;k<=1;k++) am(bg(0.13*sx,0.18*sx,0.08), gearMat, k*0.16*sx, 0.98*sx, 0.22);
+  // 背包（背面 -Z）
+  am(bg(0.44*sx,0.56*sx,0.24*sx), gearMat, 0, 1.02*sx, -0.28*sx);
+  am(bg(0.30*sx,0.16*sx,0.10), zmat(0x5a5a46,null), 0, 1.20*sx, -0.42*sx); // 卷起的睡袋
+  // 头 + 战术头盔/帽子 + 面罩
+  const head = am(zgeo("hsurv", ()=>new THREE.SphereGeometry(0.22,8,6)), skin, 0, 1.62*sx, 0.02);
+  am(bg(0.46*sx,0.16*sx,0.46*sx), gearMat, 0, 1.76*sx, 0.02);          // 头盔
+  am(bg(0.34*sx,0.08*sx,0.20*sx), gearMat, 0, 1.70*sx, 0.20*sx);        // 帽檐
+  am(bg(0.30*sx,0.12*sx,0.06), zmat(0x231f1c,null), 0, 1.56*sx, 0.20*sx); // 面巾
+  // 手臂（自然下垂，枪由 buildAllyGun 单独构成）
+  am(bg(0.15*sx,0.62*sx,0.15*sx), cloth, -0.40*sx, 1.0*sx, 0.02, -0.25);
+  am(bg(0.15*sx,0.62*sx,0.15*sx), cloth,  0.40*sx, 1.0*sx, 0.02, -0.25);
+  // 腿 + 靴子
+  am(bg(0.20*sx,0.58*sx,0.20*sx), pantsMat, -0.17*sx, 0.30*sx, 0);
+  am(bg(0.20*sx,0.58*sx,0.20*sx), pantsMat,  0.17*sx, 0.30*sx, 0);
+  am(bg(0.22*sx,0.14,0.26*sx), zmat(0x201d1a,null), -0.17*sx, 0.07, 0.03);
+  am(bg(0.22*sx,0.14,0.26*sx), zmat(0x201d1a,null),  0.17*sx, 0.07, 0.03);
+  // 职业识别色：肩章（保持队伍辨识度）
+  am(bg(0.16*sx,0.06,0.30*sx), zmat(cfg.color, null), -0.34*sx, 1.32*sx, 0);
+  am(bg(0.16*sx,0.06,0.30*sx), zmat(cfg.color, null),  0.34*sx, 1.32*sx, 0);
   buildAllyGun(g, GUN_MATS);
   const muzzle = new THREE.Mesh(new THREE.BoxGeometry(0.14,0.14,0.14),
     new THREE.MeshBasicMaterial({ color:0xffe088, transparent:true, opacity:0.9 }));
@@ -3002,11 +3298,16 @@ function spawnAllyTracer(from, to){
 const sparks = [];
 const sparkGeo = new THREE.BoxGeometry(0.035, 0.035, 0.035);
 function muzzleFlash(){
-  if(!flashLight){ flashLight = new THREE.PointLight(0xffe088, 1.4, 6); scene.add(flashLight); }
+  if(!flashLight){ flashLight = new THREE.PointLight(0xffd27a, 3.2, 7); scene.add(flashLight); }
   const dir = camera.getWorldDirection(new THREE.Vector3());
   flashLight.position.copy(camera.position);
-  flashLight.position.add(dir.clone().multiplyScalar(0.6));
+  flashLight.position.add(dir.clone().multiplyScalar(0.7));
   flashTime = 0.06;
+  // 枪口火光：挂在枪口的加色光晕，瞬间亮起后随 flashTime 衰减
+  if(viewGun && !viewGun.userData.flashSprite){
+    const fs = addGlowSprite(viewGun, 0xffd08a, 0.55, 0.26, -0.176, -1.07, 0.95);
+    viewGun.userData.flashSprite = fs;
+  }
 
   // 枪口飞溅火花：沿前方射出并向四周散开，短生命淡出
   const muzzle = camera.position.clone().addScaledVector(dir, 0.7);
@@ -4866,6 +5167,9 @@ function animate(){
     if(safeDoor.lamp){
       safeDoor.lamp.material.color.setHex(safeDoor.open ? 0x57e389 : 0xff5a4a);
     }
+    if(safeDoor.glow && safeDoor.glow.material){
+      safeDoor.glow.material.color.setHex(safeDoor.open ? 0x57e389 : 0xff5a4a);
+    }
   }
   // 曳光淡出（玩家 + 队友）
   if(tracerLife > 0){
@@ -4884,8 +5188,12 @@ function animate(){
   // 受伤红屏淡出
   dmgAmt = Math.max(0, dmgAmt - dt*2.2);
   $("dmgFlash").style.opacity = dmgAmt;
-  if(flashTime > 0){ flashTime -= dt; if(flashLight) flashLight.intensity = 1.4; }
-  else if(flashLight) flashLight.intensity = 0;
+  if(flashTime > 0){
+    flashTime -= dt;
+    if(flashLight) flashLight.intensity = 3.2 * Math.max(0, flashTime/0.06);
+    if(viewGun && viewGun.userData.flashSprite)
+      viewGun.userData.flashSprite.material.opacity = 0.95 * Math.max(0, flashTime/0.06);
+  } else if(flashLight) flashLight.intensity = 0;
   renderer.render(scene, camera);
 }
 
@@ -4988,7 +5296,14 @@ window.__L4D_TEST__ = {
   teleportAllyNearPlayer, friendlyLineBlocked, findCoverSpot,
   pickSpawnPos, playerShotDamage, announceObjective, settings,
   get dpr(){ return renderer ? renderer.getPixelRatio() : null; },
-  get shadows(){ return renderer ? renderer.shadowMap.enabled : null; }
+  get shadows(){ return renderer ? renderer.shadowMap.enabled : null; },
+  // 性能探针（只读）：draw call / 三角面 / 几何体数，供低端机性能评估
+  get perf(){ return renderer && renderer.info ? {
+    calls: renderer.info.render.calls,
+    triangles: renderer.info.render.triangles,
+    geometries: renderer.info.memory.geometries,
+    textures: renderer.info.memory.textures
+  } : null; }
 };
 })();
 </script>
