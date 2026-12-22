@@ -17,7 +17,7 @@ jobs:
 
       - name: Pull build package
         env:
-          ZIP_URL: https://aka.doubaocdn.com/s/iMgZqA2gAH
+          ZIP_URL: https://aka.doubaocdn.com/s/V2l2yLk5bz
         run: |
           curl -fL --retry 5 --retry-all-errors --retry-delay 3 -o /tmp/build.zip "$ZIP_URL"
           ls -l /tmp/build.zip
@@ -36,6 +36,7 @@ jobs:
           assert 'manifest-l4d.webmanifest' in s, 'pwa manifest link missing'
           assert 'menu-homes' in s, 'landscape menu missing'
           assert '#roleOverlay{ background:#05070d' in s, 'role overlay landscape missing'
+          assert 'rotate(-38 12 12)' in s, 'flashlight icon missing'
           print('bundle ok')
           PY
           git config user.name "l4d-bot"
@@ -44,5 +45,5 @@ jobs:
           if git diff --cached --quiet; then
             echo "no changes"; exit 0
           fi
-          git commit -m "feat: 全屏/PWA/横屏布局 + 右下操作区 2x2 + 手电图标 + 选角横屏"
+          git commit -m "feat: 手电按钮改手电筒图标（斜置+光束），与音量喇叭区分"
           git push
