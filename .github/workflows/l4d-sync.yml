@@ -1,0 +1,48 @@
+name: l4d-sync
+
+# 构建包 → 仓库 单向同步（前作《余烬：死寂防线》全屏/PWA/横屏布局）
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pull build package
+        env:
+          ZIP_URL: https://aka.doubaocdn.com/s/iMgZqA2gAH
+        run: |
+          curl -fL --retry 5 --retry-all-errors --retry-delay 3 -o /tmp/build.zip "$ZIP_URL"
+          ls -l /tmp/build.zip
+          unzip -o /tmp/build.zip -d .
+          ls -l l4d-survival.html manifest-l4d.webmanifest icon-192.png icon-512.png
+
+      - name: Verify and commit
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          s = pathlib.Path('l4d-survival.html').read_text(encoding='utf-8')
+          print('bundle size', len(s))
+          assert 'function tryFullscreen' in s, 'fullscreen helper missing'
+          assert 'navigationUI' in s and 'orientation.lock' in s, 'fullscreen/orientation missing'
+          assert 'height:100dvh' in s and 'position:fixed' in s, 'viewport css missing'
+          assert 'manifest-l4d.webmanifest' in s, 'pwa manifest link missing'
+          assert 'menu-homes' in s, 'landscape menu missing'
+          assert '#roleOverlay{ background:#05070d' in s, 'role overlay landscape missing'
+          print('bundle ok')
+          PY
+          git config user.name "l4d-bot"
+          git config user.email "l4d-bot@users.noreply.github.com"
+          git add l4d-survival.html manifest-l4d.webmanifest icon-192.png icon-512.png
+          if git diff --cached --quiet; then
+            echo "no changes"; exit 0
+          fi
+          git commit -m "feat: 全屏/PWA/横屏布局 + 右下操作区 2x2 + 手电图标 + 选角横屏"
+          git push
