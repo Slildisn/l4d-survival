@@ -17,12 +17,13 @@ jobs:
 
       - name: Pull build package
         env:
-          ZIP_URL: https://aka.doubaocdn.com/s/V2l2yLk5bz
+          ZIP_URL: https://aka.doubaocdn.com/s/Z603IDyAym
         run: |
           curl -fL --retry 5 --retry-all-errors --retry-delay 3 -o /tmp/build.zip "$ZIP_URL"
           ls -l /tmp/build.zip
           unzip -o /tmp/build.zip -d .
-          ls -l l4d-survival.html manifest-l4d.webmanifest icon-192.png icon-512.png
+          ls -l l4d-survival.html README.md manifest-l4d.webmanifest icon-192.png icon-512.png
+          ls -l docs/shots
 
       - name: Verify and commit
         run: |
@@ -37,13 +38,18 @@ jobs:
           assert 'menu-homes' in s, 'landscape menu missing'
           assert '#roleOverlay{ background:#05070d' in s, 'role overlay landscape missing'
           assert 'rotate(-38 12 12)' in s, 'flashlight icon missing'
+          r = pathlib.Path('README.md').read_text(encoding='utf-8')
+          assert 'docs/shots/l4d-battle.jpg' in r and 'EMBER: DEAD DEFENSE' in r, 'readme shots missing'
+          for n in ['l4d-menu','l4d-roles','l4d-battle','l4d-pause']:
+              p = pathlib.Path('docs/shots/%s.jpg' % n)
+              assert p.exists() and p.stat().st_size > 20000, 'shot missing: %s' % n
           print('bundle ok')
           PY
           git config user.name "l4d-bot"
           git config user.email "l4d-bot@users.noreply.github.com"
-          git add l4d-survival.html manifest-l4d.webmanifest icon-192.png icon-512.png
+          git add l4d-survival.html README.md manifest-l4d.webmanifest icon-192.png icon-512.png docs
           if git diff --cached --quiet; then
             echo "no changes"; exit 0
           fi
-          git commit -m "feat: 手电按钮改手电筒图标（斜置+光束），与音量喇叭区分"
+          git commit -m "docs: README 重写美化（名称/徽章/实机截图/玩法与角色表/技术说明）+ 截图入库"
           git push
